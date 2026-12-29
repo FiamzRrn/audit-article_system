@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Post-Publish Audit Dashboard — WP Audit &amp; GEO Observatory</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-background text-on-background">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-gutter-sm">
+      <div class="max-w-screen-2xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <!-- Brand & Batch Context -->
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-container text-on-primary-container">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">fact_check</span>
+            </span>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">WP Audit &amp; GEO</span>
+              <span class="font-mono text-mono-sm text-outline tabular-nums" data-design-text-token="mono-sm">batch-2026-12-w4 • 25–35h</span>
+            </div>
+          </div>
+
+          <!-- Primary Navigation -->
+          <nav aria-label="Navigasi utama" class="flex items-center gap-gutter-xs border-l border-outline-variant pl-gutter-lg">
+            <a href="#ringkasan" aria-current="page" class="px-gutter-md py-gutter-xs rounded bg-surface-container-high text-primary font-label text-label-lg border border-outline-variant transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Ringkasan Audit</span>
+            </a>
+            <a href="#klaster" class="px-gutter-md py-gutter-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Klaster &amp; Kanibalisasi</span>
+            </a>
+            <a href="#feedback" class="px-gutter-md py-gutter-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Feedback Generator</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- Global Status & Export -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant" title="Mode aman default: tidak ada perubahan otomatis ke WordPress">
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Mode aman aktif" class="inline-block w-2 h-2 rounded-full bg-success"></span>
+            <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">READ-ONLY / DRY-RUN</span>
+          </div>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button
+            data-component-id="button-with-icon"
+            data-component-type="button"
+            data-component-variant="with-icon"
+            type="button"
+            id="btn-export-csv"
+            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container hover:text-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+            <span data-design-text-token="label-lg">Ekspor CSV Batch</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-screen-2xl w-full mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Page Heading & Sync Summary -->
+      <section class="flex flex-wrap items-end justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">Audit Artikel Pasca-Publish (Umur 25–35 Hari)</h1>
+          <p class="text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Evaluasi hybrid Layer 1 (deterministik), Layer 2 (LLM SEO &amp; GEO), dan sinyal performa dari 4 site WordPress aktif.
+          </p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-warning-container text-on-warning-container font-mono text-mono-sm tabular-nums">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">sync_problem</span>
+            <span data-design-text-token="mono-sm">3 Orphan WP • 1 Ghost DB</span>
+          </span>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-surface-container text-on-surface-variant border border-outline-variant font-mono text-mono-sm tabular-nums">
+            <span data-design-text-token="mono-sm">Skor Rata-rata: 71.4</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Action Bucket Strip (5 Interactive Filter Cards) -->
+      <section aria-label="Ringkasan Action Bucket" class="grid grid-cols-2 md:grid-cols-5 gap-gutter-md items-stretch">
+        <!-- Bucket 1: HEALTHY -->
+        <div
+          role="button"
+          tabindex="0"
+          data-bucket-filter="HEALTHY"
+          data-component-id="card-interactive-2"
+          data-component-type="card"
+          data-component-variant="interactive"
+          class="bucket-card h-full p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:bg-surface-container hover:border-success focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer transition-colors duration-state-change flex flex-col justify-between gap-gutter-sm"
+        >
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <span class="text-label-sm text-success" data-design-text-token="label-sm">HEALTHY / KEEP</span>
+            <span class="w-2 h-2 rounded-full bg-success"></span>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">38</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">31%</span>
+          </div>
+        </div>
+
+        <!-- Bucket 2: OPTIMIZE -->
+        <div
+          role="button"
+          tabindex="0"
+          data-bucket-filter="OPTIMIZE"
+          data-component-id="card-interactive-2"
+          data-component-type="card"
+          data-component-variant="interactive"
+          class="bucket-card h-full p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:bg-surface-container hover:border-warning focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer transition-colors duration-state-change flex flex-col justify-between gap-gutter-sm"
+        >
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <span class="text-label-sm text-warning" data-design-text-token="label-sm">OPTIMIZE / UPDATE</span>
+            <span class="w-2 h-2 rounded-full bg-warning"></span>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">46</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">38%</span>
+          </div>
+        </div>
+
+        <!-- Bucket 3: MERGE -->
+        <div
+          role="button"
+          tabindex="0"
+          data-bucket-filter="MERGE"
+          data-component-id="card-interactive-2"
+          data-component-type="card"
+          data-component-variant="interactive"
+          class="bucket-card h-full p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:bg-surface-container hover:border-info focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer transition-colors duration-state-change flex flex-col justify-between gap-gutter-sm"
+        >
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <span class="text-label-sm text-info" data-design-text-token="label-sm">MERGE / CONSOLIDATE</span>
+            <span class="w-2 h-2 rounded-full bg-info"></span>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">16</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">13%</span>
+          </div>
+        </div>
+
+        <!-- Bucket 4: PRUNE -->
+        <div
+          role="button"
+          tabindex="0"
+          data-bucket-filter="PRUNE"
+          data-component-id="card-interactive-2"
+          data-component-type="card"
+          data-component-variant="interactive"
+          class="bucket-card h-full p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:bg-surface-container hover:border-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer transition-colors duration-state-change flex flex-col justify-between gap-gutter-sm"
+        >
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <span class="text-label-sm text-on-muted-badge" data-design-text-token="label-sm">PRUNE / REDIRECT</span>
+            <span class="w-2 h-2 rounded-full bg-outline"></span>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">9</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">7%</span>
+          </div>
+        </div>
+
+        <!-- Bucket 5: CRITICAL -->
+        <div
+          role="button"
+          tabindex="0"
+          data-bucket-filter="CRITICAL"
+          data-component-id="card-interactive-2"
+          data-component-type="card"
+          data-component-variant="interactive"
+          class="bucket-card h-full p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:bg-surface-container hover:border-error focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer transition-colors duration-state-change flex flex-col justify-between gap-gutter-sm"
+        >
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <span class="text-label-sm text-error" data-design-text-token="label-sm">CRITICAL FIX</span>
+            <span class="w-2 h-2 rounded-full bg-error"></span>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">13</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">11%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Multi-Axis Filter Bar -->
+      <section aria-label="Filter artikel" class="p-gutter-md rounded-md bg-surface-container-low border border-outline-variant flex flex-wrap items-center gap-gutter-md">
+        <div class="flex-1 min-w-[240px] relative">
+          <span class="material-symbols-outlined text-body-md text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input
+            type="search"
+            id="filter-search"
+            placeholder="Cari judul, slug, atau target keyword..."
+            aria-label="Cari artikel"
+            class="w-full pl-9 pr-gutter-md py-gutter-sm rounded bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface placeholder-outline focus:border-primary focus:ring-0"
+          />
+        </div>
+
+        <select id="filter-site" aria-label="Filter berdasarkan site" class="px-gutter-md py-gutter-sm rounded bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:ring-0">
+          <option value="ALL">Semua Site (4)</option>
+          <option value="technesia.id">technesia.id (Gen-v2.4)</option>
+          <option value="finpulse.co">finpulse.co (Gen-v3.1)</option>
+          <option value="medikacare.id">medikacare.id (Manual + AI)</option>
+          <option value="traveloka-blog-mock">jelajahku.id (Gen-v2.1)</option>
+        </select>
+
+        <select id="filter-cohort" aria-label="Filter kohort dan klaster" class="px-gutter-md py-gutter-sm rounded bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:ring-0">
+          <option value="ALL">Kohort: 2026-W48 (25–35h)</option>
+          <option value="GEO & AI Search">Klaster: GEO &amp; AI Search</option>
+          <option value="Fintech & Pajak">Klaster: Fintech &amp; Pajak</option>
+          <option value="Kesehatan Preventif">Klaster: Kesehatan Preventif</option>
+        </select>
+
+        <select id="filter-score" aria-label="Filter rentang skor" class="px-gutter-md py-gutter-sm rounded bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:ring-0">
+          <option value="ALL">Semua Skor (0–100)</option>
+          <option value="LOW">Kritis (&lt; 50)</option>
+          <option value="MID">Perlu Optimasi (50–74)</option>
+          <option value="HIGH">Sehat (&ge; 75)</option>
+        </select>
+
+        <button
+          type="button"
+          id="btn-reset-filters"
+          class="px-gutter-md py-gutter-sm rounded bg-surface-container-high text-on-surface-variant border border-outline-variant hover:text-on-surface hover:bg-surface-container-highest text-label-sm transition-colors duration-state-change"
+        >
+          <span data-design-text-token="label-sm">Reset Filter</span>
+        </button>
+      </section>
+
+      <!-- Main Split Workspace: 60% Table / 40% Inspector -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- Left 7 Cols: Grouped Article Table -->
+        <div class="lg:col-span-7 flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between px-gutter-xs">
+            <span id="table-count-label" class="text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">
+              Menampilkan 6 artikel sampel dari 122 total batch
+            </span>
+            <span class="font-mono text-mono-sm text-outline" data-design-text-token="mono-sm">Urut: Prioritas Tertinggi</span>
+          </div>
+
+          <div class="w-full overflow-x-auto rounded-md border border-outline-variant bg-surface-container-low">
+            <!-- COMPONENT: table-interactive -->
+            <div
+              data-component-id="table-interactive"
+              data-component-type="table"
+              data-component-variant="interactive"
+              class="w-full"
+            >
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container border-b border-outline-variant">
+                  <tr>
+                    <th scope="col" aria-sort="none" class="px-gutter-md py-gutter-sm text-label-sm text-on-surface-variant uppercase">
+                      <span data-design-text-token="label-sm">Artikel &amp; Sumber</span>
+                    </th>
+                    <th scope="col" aria-sort="none" class="px-gutter-md py-gutter-sm text-label-sm text-on-surface-variant uppercase">
+                      <span data-design-text-token="label-sm">Skor</span>
+                    </th>
+                    <th scope="col" aria-sort="none" class="px-gutter-md py-gutter-sm text-label-sm text-on-surface-variant uppercase">
+                      <span data-design-text-token="label-sm">Action Bucket</span>
+                    </th>
+                    <th scope="col" aria-sort="ascending" class="px-gutter-md py-gutter-sm text-label-sm text-primary uppercase">
+                      <span data-design-text-token="label-sm">Prioritas</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="article-table-body" class="divide-y divide-outline-variant">
+                  <!-- Row 1: CRITICAL FIX (Selected by default) -->
+                  <tr data-article-id="art-1" data-bucket="CRITICAL" data-site="technesia.id" data-cluster="GEO & AI Search" data-score="38" aria-selected="true" class="article-row bg-surface-container-high cursor-pointer transition-colors duration-state-change">
+                    <td class="px-gutter-md py-gutter-md">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span class="text-body-md text-on-surface font-label text-pretty" data-design-text-token="body-md">Cara Optimasi Schema FAQPage di WordPress</span>
+                        <div class="flex flex-wrap items-center gap-gutter-sm">
+                          <span class="font-mono text-mono-sm text-outline" data-design-text-token="mono-sm">technesia.id/optimasi-schema-faqpage</span>
+                          <span class="font-mono text-mono-sm text-error tabular-nums" data-design-text-token="mono-sm">• 31h • Artefak AI Bocor</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-md text-error tabular-nums" data-design-text-token="mono-md">38</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-error-container text-on-error-container text-label-sm whitespace-nowrap" data-design-text-token="label-sm">CRITICAL FIX</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-sm text-error" data-design-text-token="mono-sm">P0</span>
+                    </td>
+                  </tr>
+
+                  <!-- Row 2: MERGE / CONSOLIDATE -->
+                  <tr data-article-id="art-2" data-bucket="MERGE" data-site="finpulse.co" data-cluster="Fintech & Pajak" data-score="62" class="article-row hover:bg-surface-container cursor-pointer transition-colors duration-state-change">
+                    <td class="px-gutter-md py-gutter-md">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span class="text-body-md text-on-surface font-label text-pretty" data-design-text-token="body-md">Perbandingan Pajak Kripto PPh 22 di Indonesia</span>
+                        <div class="flex flex-wrap items-center gap-gutter-sm">
+                          <span class="font-mono text-mono-sm text-outline" data-design-text-token="mono-sm">finpulse.co/pajak-kripto-pph-22</span>
+                          <span class="font-mono text-mono-sm text-info tabular-nums" data-design-text-token="mono-sm">• 28h • Overlap 84%</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-md text-info tabular-nums" data-design-text-token="mono-md">62</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-info-container text-on-info-container text-label-sm whitespace-nowrap" data-design-text-token="label-sm">MERGE / CONSOLIDATE</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-sm text-warning" data-design-text-token="mono-sm">P1</span>
+                    </td>
+                  </tr>
+
+                  <!-- Row 3: OPTIMIZE / UPDATE -->
+                  <tr data-article-id="art-3" data-bucket="OPTIMIZE" data-site="technesia.id" data-cluster="GEO & AI Search" data-score="69" class="article-row hover:bg-surface-container cursor-pointer transition-colors duration-state-change">
+                    <td class="px-gutter-md py-gutter-md">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span class="text-body-md text-on-surface font-label text-pretty" data-design-text-token="body-md">Strategi Citation AI Search untuk SaaS B2B</span>
+                        <div class="flex flex-wrap items-center gap-gutter-sm">
+                          <span class="font-mono text-mono-sm text-outline" data-design-text-token="mono-sm">technesia.id/strategi-citation-ai-search</span>
+                          <span class="font-mono text-mono-sm text-warning tabular-nums" data-design-text-token="mono-sm">• 27h • Orphan Page</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-md text-warning tabular-nums" data-design-text-token="mono-md">69</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-warning-container text-on-warning-container text-label-sm whitespace-nowrap" data-design-text-token="label-sm">OPTIMIZE / UPDATE</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-sm text-warning" data-design-text-token="mono-sm">P1</span>
+                    </td>
+                  </tr>
+
+                  <!-- Row 4: PRUNE / REDIRECT -->
+                  <tr data-article-id="art-4" data-bucket="PRUNE" data-site="jelajahku.id" data-cluster="GEO & AI Search" data-score="44" class="article-row hover:bg-surface-container cursor-pointer transition-colors duration-state-change">
+                    <td class="px-gutter-md py-gutter-md">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span class="text-body-md text-on-surface font-label text-pretty" data-design-text-token="body-md">Daftar Prompt ChatGPT Gratis Terupdate</span>
+                        <div class="flex flex-wrap items-center gap-gutter-sm">
+                          <span class="font-mono text-mono-sm text-outline" data-design-text-token="mono-sm">jelajahku.id/prompt-chatgpt-gratis</span>
+                          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">• 34h • Thin (380 kata)</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-md text-on-muted-badge tabular-nums" data-design-text-token="mono-md">44</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-muted-badge text-on-muted-badge text-label-sm whitespace-nowrap" data-design-text-token="label-sm">PRUNE / REDIRECT</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">P2</span>
+                    </td>
+                  </tr>
+
+                  <!-- Row 5: HEALTHY / KEEP -->
+                  <tr data-article-id="art-5" data-bucket="HEALTHY" data-site="medikacare.id" data-cluster="Kesehatan Preventif" data-score="91" class="article-row hover:bg-surface-container cursor-pointer transition-colors duration-state-change">
+                    <td class="px-gutter-md py-gutter-md">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span class="text-body-md text-on-surface font-label text-pretty" data-design-text-token="body-md">Panduan Cek HbA1c dan Target Gula Darah Puasa</span>
+                        <div class="flex flex-wrap items-center gap-gutter-sm">
+                          <span class="font-mono text-mono-sm text-outline" data-design-text-token="mono-sm">medikacare.id/panduan-cek-hba1c</span>
+                          <span class="font-mono text-mono-sm text-success tabular-nums" data-design-text-token="mono-sm">• 26h • Manual + AI</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-md text-success tabular-nums" data-design-text-token="mono-md">91</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container text-label-sm whitespace-nowrap" data-design-text-token="label-sm">HEALTHY / KEEP</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">P3</span>
+                    </td>
+                  </tr>
+
+                  <!-- Row 6: HEALTHY / KEEP -->
+                  <tr data-article-id="art-6" data-bucket="HEALTHY" data-site="finpulse.co" data-cluster="Fintech & Pajak" data-score="86" class="article-row hover:bg-surface-container cursor-pointer transition-colors duration-state-change">
+                    <td class="px-gutter-md py-gutter-md">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span class="text-body-md text-on-surface font-label text-pretty" data-design-text-token="body-md">Cara Lapor SPT Tahunan Investor Saham Ritel</span>
+                        <div class="flex flex-wrap items-center gap-gutter-sm">
+                          <span class="font-mono text-mono-sm text-outline" data-design-text-token="mono-sm">finpulse.co/lapor-spt-investor-saham</span>
+                          <span class="font-mono text-mono-sm text-success tabular-nums" data-design-text-token="mono-sm">• 29h • Gen-v3.1</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-md text-success tabular-nums" data-design-text-token="mono-md">86</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container text-label-sm whitespace-nowrap" data-design-text-token="label-sm">HEALTHY / KEEP</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-md align-top">
+                      <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">P3</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Hybrid Audit Inspector Panel -->
+        <aside aria-label="Detail Audit Artikel" class="lg:col-span-5 rounded-md bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <!-- Inspector Header -->
+          <div class="flex flex-col gap-gutter-sm border-b border-outline-variant pb-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="insp-badge" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-error-container text-on-error-container text-label-sm" data-design-text-token="label-sm">CRITICAL FIX</span>
+              <span id="insp-meta-top" class="font-mono text-mono-sm text-outline tabular-nums" data-design-text-token="mono-sm">P0 • Effort: Low • WP #4812</span>
+            </div>
+            <h2 id="insp-title" class="font-headline text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+              Cara Optimasi Schema FAQPage di WordPress
+            </h2>
+            <div class="flex flex-wrap items-center gap-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+              <span id="insp-slug" data-design-text-token="mono-sm">technesia.id/optimasi-schema-faqpage</span>
+              <span>•</span>
+              <span id="insp-gen" data-design-text-token="mono-sm">Gen-v2.4 (28 Nov 2026)</span>
+            </div>
+          </div>
+
+          <!-- Score Breakdown Bar -->
+          <div class="p-gutter-md rounded bg-surface-container border border-outline-variant flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col">
+              <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Skor Total</span>
+              <span id="insp-score" class="font-headline text-display-lg text-error tabular-nums" data-design-text-token="display-lg">38</span>
+            </div>
+            <div class="grid grid-cols-5 gap-gutter-sm flex-1 text-center">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" id="insp-s-tech">45</span>
+                <span class="text-label-sm text-outline">Teknis</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" id="insp-s-onpage">50</span>
+                <span class="text-label-sm text-outline">On-Page</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-mono text-mono-sm text-error tabular-nums" id="insp-s-content">20</span>
+                <span class="text-label-sm text-outline">Konten</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-mono text-mono-sm text-warning tabular-nums" id="insp-s-geo">35</span>
+                <span class="text-label-sm text-outline">GEO</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" id="insp-s-cluster">50</span>
+                <span class="text-label-sm text-outline">Klaster</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inspector Layer Tabs -->
+          <div role="tablist" aria-label="Lapisan Audit" class="grid grid-cols-3 gap-gutter-xs p-gutter-xs rounded bg-surface-container-lowest border border-outline-variant">
+            <button role="tab" aria-selected="true" data-tab-target="layer-1" class="insp-tab px-gutter-xs py-gutter-xs rounded bg-surface-container-high text-primary font-label text-label-sm transition-colors duration-state-change">
+              Layer 1: Teknis
+            </button>
+            <button role="tab" aria-selected="false" data-tab-target="layer-2" class="insp-tab px-gutter-xs py-gutter-xs rounded text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+              Layer 2: GEO
+            </button>
+            <button role="tab" aria-selected="false" data-tab-target="layer-3" class="insp-tab px-gutter-xs py-gutter-xs rounded text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+              Layer 3: Performa
+            </button>
+          </div>
+
+          <!-- Tab Panel: Layer 1 (Deterministic) -->
+          <div id="panel-layer-1" class="insp-panel flex flex-col gap-gutter-sm">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+              <header class="flex items-center justify-between">
+                <h3 class="font-title text-title-sm text-error" data-design-text-token="title-sm">Kebersihan Artefak AI Generator</h3>
+                <span class="font-mono text-mono-sm text-error" data-design-text-token="mono-sm">GAGAL</span>
+              </header>
+              <p id="insp-l1-artifact" class="text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                Terdeteksi 2 blok markdown mentah ("## Langkah Implementasi") bocor ke HTML dan 1 placeholder "[insert screenshot url]" pada bagian tengah artikel.
+              </p>
+            </article>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="p-gutter-sm rounded bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+                <span class="text-label-sm text-outline" data-design-text-token="label-sm">HTTP &amp; Indexability</span>
+                <span id="insp-l1-http" class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">200 OK • Indexable</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+                <span class="text-label-sm text-outline" data-design-text-token="label-sm">Heading &amp; Kata</span>
+                <span id="insp-l1-headings" class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">1 H1 • 5 H2 • 1.180 kata</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+                <span class="text-label-sm text-outline" data-design-text-token="label-sm">Media &amp; Alt Text</span>
+                <span id="insp-l1-media" class="font-mono text-mono-sm text-warning" data-design-text-token="mono-sm">Featured OK • 2 alt kosong</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+                <span class="text-label-sm text-outline" data-design-text-token="label-sm">Schema &amp; Internal Link</span>
+                <span id="insp-l1-schema" class="font-mono text-mono-sm text-error" data-design-text-token="mono-sm">No FAQPage • 0 Inlink</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab Panel: Layer 2 (LLM SEO & GEO) -->
+          <div id="panel-layer-2" class="insp-panel flex flex-col gap-gutter-sm" hidden>
+            <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+              <header class="flex items-center justify-between">
+                <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">GEO Readiness &amp; E-E-A-T</h3>
+                <span id="insp-l2-intent" class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">Intent: Informational</span>
+              </header>
+              <p id="insp-l2-geo" class="text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                Belum ada ringkasan jawaban langsung (citable snippet) di 100 kata pertama. Definisi entitas Schema.org masih terlalu umum untuk dikutip mesin pencari generatif.
+              </p>
+            </article>
+
+            <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-sm text-primary" data-design-text-token="title-sm">Rekomendasi Aksi Spesifik</h3>
+              <ul id="insp-l2-actions" class="text-body-sm text-on-surface list-disc pl-4 flex flex-col gap-gutter-xs">
+                <li>Hapus tag markdown mentah pada sub-bab 3 dan ganti placeholder gambar dengan aset valid.</li>
+                <li>Tambahkan blok ringkasan 2–3 kalimat di bawah H1 serta injeksi JSON-LD FAQPage.</li>
+                <li>Tambahkan minimal 2 internal link dari klaster "Technical SEO WordPress".</li>
+              </ul>
+            </article>
+          </div>
+
+          <!-- Tab Panel: Layer 3 (GSC & Cluster) -->
+          <div id="panel-layer-3" class="insp-panel flex flex-col gap-gutter-sm" hidden>
+            <div class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Sinyal Performa 28 Hari (GSC)</h3>
+                <span id="insp-l3-status" class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">connected</span>
+              </div>
+              <div class="grid grid-cols-4 gap-gutter-sm text-center pt-gutter-xs">
+                <div class="flex flex-col">
+                  <span id="insp-l3-imp" class="font-mono text-mono-md text-on-surface tabular-nums">1,240</span>
+                  <span class="text-label-sm text-outline">Impressions</span>
+                </div>
+                <div class="flex flex-col">
+                  <span id="insp-l3-clk" class="font-mono text-mono-md text-on-surface tabular-nums">18</span>
+                  <span class="text-label-sm text-outline">Clicks</span>
+                </div>
+                <div class="flex flex-col">
+                  <span id="insp-l3-ctr" class="font-mono text-mono-md text-on-surface tabular-nums">1.4%</span>
+                  <span class="text-label-sm text-outline">CTR</span>
+                </div>
+                <div class="flex flex-col">
+                  <span id="insp-l3-pos" class="font-mono text-mono-md text-on-surface tabular-nums">24.8</span>
+                  <span class="text-label-sm text-outline">Avg Pos</span>
+                </div>
+              </div>
+            </div>
+
+            <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Kanibalisasi &amp; Taksonomi</h3>
+              <p id="insp-l3-overlap" class="text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                Overlap rendah (18%) dengan artikel lain. Kategori: Technical SEO • Tag: wordpress, schema (konsisten).
+              </p>
+            </article>
+          </div>
+
+          <!-- Inspector Footer Actions -->
+          <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+            <span class="text-body-sm text-outline" data-design-text-token="body-sm">Audit ID: aud-9941 • Dry-Run</span>
+            <button type="button" id="btn-copy-json" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest text-label-sm transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">content_copy</span>
+              <span data-design-text-token="label-sm">Salin Temuan JSON</span>
+            </button>
+          </footer>
+        </aside>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const articlesData = {
+        'art-1': {
+          badge: 'CRITICAL FIX',
+          badgeClass: 'bg-error-container text-on-error-container',
+          metaTop: 'P0 • Effort: Low • WP #4812',
+          title: 'Cara Optimasi Schema FAQPage di WordPress',
+          slug: 'technesia.id/optimasi-schema-faqpage',
+          gen: 'Gen-v2.4 (28 Nov 2026)',
+          score: '38',
+          scoreClass: 'text-error',
+          sTech: '45', sOnpage: '50', sContent: '20', sGeo: '35', sCluster: '50',
+          l1Artifact: 'Terdeteksi 2 blok markdown mentah ("## Langkah Implementasi") bocor ke HTML dan 1 placeholder "[insert screenshot url]" pada bagian tengah artikel.',
+          l1Http: '200 OK • Indexable',
+          l1Headings: '1 H1 • 5 H2 • 1.180 kata',
+          l1Media: 'Featured OK • 2 alt kosong',
+          l1Schema: 'No FAQPage • 0 Inlink',
+          l2Intent: 'Intent: Informational',
+          l2Geo: 'Belum ada ringkasan jawaban langsung (citable snippet) di 100 kata pertama. Definisi entitas Schema.org masih terlalu umum untuk dikutip mesin pencari generatif.',
+          l2Actions: [
+            'Hapus tag markdown mentah pada sub-bab 3 dan ganti placeholder gambar dengan aset valid.',
+            'Tambahkan blok ringkasan 2–3 kalimat di bawah H1 serta injeksi JSON-LD FAQPage.',
+            'Tambahkan minimal 2 internal link dari klaster "Technical SEO WordPress".'
+          ],
+          l3Status: 'connected',
+          l3Imp: '1,240', l3Clk: '18', l3Ctr: '1.4%', l3Pos: '24.8',
+          l3Overlap: 'Overlap rendah (18%) dengan artikel lain. Kategori: Technical SEO • Tag: wordpress, schema (konsisten).'
+        },
+        'art-2': {
+          badge: 'MERGE / CONSOLIDATE',
+          badgeClass: 'bg-info-container text-on-info-container',
+          metaTop: 'P1 • Effort: Medium • WP #7104',
+          title: 'Perbandingan Pajak Kripto PPh 22 di Indonesia',
+          slug: 'finpulse.co/pajak-kripto-pph-22',
+          gen: 'Gen-v3.1 (01 Des 2026)',
+          score: '62',
+          scoreClass: 'text-info',
+          sTech: '80', sOnpage: '68', sContent: '72', sGeo: '60', sCluster: '25',
+          l1Artifact: 'Bersih. Tidak ditemukan artefak AI atau placeholder yang bocor.',
+          l1Http: '200 OK • Indexable',
+          l1Headings: '1 H1 • 6 H2 • 1.640 kata',
+          l1Media: 'Featured OK • Alt lengkap',
+          l1Schema: 'Article OK • 2 Inlink',
+          l2Intent: 'Intent: Informational',
+          l2Geo: 'Tabel tarif PPh 22 & PPN sudah citable, namun bersaing langsung dengan artikel "Panduan Pajak Aset Kripto 2026" pada keyword target yang sama.',
+          l2Actions: [
+            'Gabungkan tabel perbandingan tarif ke artikel pilar "/panduan-pajak-aset-kripto-2026".',
+            'Pasang 301 redirect dari URL ini ke artikel pilar setelah konsolidasi.'
+          ],
+          l3Status: 'connected',
+          l3Imp: '3,410', l3Clk: '42', l3Ctr: '1.2%', l3Pos: '16.4',
+          l3Overlap: 'Kanibalisasi Tinggi (84% kemiripan TF-IDF) dengan finpulse.co/panduan-pajak-kripto-2026.'
+        },
+        'art-3': {
+          badge: 'OPTIMIZE / UPDATE',
+          badgeClass: 'bg-warning-container text-on-warning-container',
+          metaTop: 'P1 • Effort: Low • WP #4890',
+          title: 'Strategi Citation AI Search untuk SaaS B2B',
+          slug: 'technesia.id/strategi-citation-ai-search',
+          gen: 'Gen-v2.4 (02 Des 2026)',
+          score: '69',
+          scoreClass: 'text-warning',
+          sTech: '85', sOnpage: '52', sContent: '78', sGeo: '68', sCluster: '60',
+          l1Artifact: 'Bersih. Tidak ada markdown mentah maupun repetisi paragraf.',
+          l1Http: '200 OK • Indexable',
+          l1Headings: '1 H1 • 4 H2 • 1.320 kata',
+          l1Media: 'Featured OK • 1 alt generik',
+          l1Schema: 'Article OK • 0 Inlink (Orphan)',
+          l2Intent: 'Intent: Commercial',
+          l2Geo: 'Struktur sudah baik, tetapi belum memiliki bagian Q&A terstruktur dan angka studi kasus untuk memperkuat sinyal E-E-A-T.',
+          l2Actions: [
+            'Tambahkan 3 internal link masuk dari artikel klaster GEO agar status Orphan Page hilang.',
+            'Perbaiki 1 alt text gambar agar menyebut entitas "AI Search Citation Funnel".'
+          ],
+          l3Status: 'not_connected',
+          l3Imp: '—', l3Clk: '—', l3Ctr: '—', l3Pos: '—',
+          l3Overlap: 'Orphan Page: belum ada artikel lain di site yang menautkan ke URL ini.'
+        },
+        'art-4': {
+          badge: 'PRUNE / REDIRECT',
+          badgeClass: 'bg-muted-badge text-on-muted-badge',
+          metaTop: 'P2 • Effort: Low • WP #1920',
+          title: 'Daftar Prompt ChatGPT Gratis Terupdate',
+          slug: 'jelajahku.id/prompt-chatgpt-gratis',
+          gen: 'Gen-v2.1 (25 Nov 2026)',
+          score: '44',
+          scoreClass: 'text-on-muted-badge',
+          sTech: '70', sOnpage: '45', sContent: '32', sGeo: '30', sCluster: '40',
+          l1Artifact: 'Artikel terlalu pendek (380 kata - Thin Content) dan mengandung frasa generik "As an AI language model".',
+          l1Http: '200 OK • Indexable',
+          l1Headings: '1 H1 • 2 H2 • 380 kata',
+          l1Media: 'Tidak ada featured image',
+          l1Schema: 'Article OK • 0 Inlink',
+          l2Intent: 'Intent: Informational',
+          l2Geo: 'Konten dangkal, tidak sesuai arah topik utama site jelajahku.id, dan minim nilai tambah.',
+          l2Actions: [
+            'Set noindex atau hapus & arahkan ke halaman arsip kategori AI Tools.',
+            'Tandai prompt v2.1 untuk pengetatan batas minimum 900 kata.'
+          ],
+          l3Status: 'connected',
+          l3Imp: '92', l3Clk: '0', l3Ctr: '0.0%', l3Pos: '58.2',
+          l3Overlap: 'Tidak ada overlap, namun di luar taksonomi utama site.'
+        },
+        'art-5': {
+          badge: 'HEALTHY / KEEP',
+          badgeClass: 'bg-success-container text-on-success-container',
+          metaTop: 'P3 • Effort: Low • WP #3310',
+          title: 'Panduan Cek HbA1c dan Target Gula Darah Puasa',
+          slug: 'medikacare.id/panduan-cek-hba1c',
+          gen: 'Manual + AI (03 Des 2026)',
+          score: '91',
+          scoreClass: 'text-success',
+          sTech: '95', sOnpage: '90', sContent: '92', sGeo: '88', sCluster: '90',
+          l1Artifact: 'Bersih. Seluruh heading, media alt text, dan referensi medis tervalidasi.',
+          l1Http: '200 OK • Indexable',
+          l1Headings: '1 H1 • 7 H2 • 2.150 kata',
+          l1Media: 'Featured OK • 4 alt deskriptif',
+          l1Schema: 'MedicalWebPage + FAQPage',
+          l2Intent: 'Intent: Informational',
+          l2Geo: 'Sangat baik: ringkasan citable di paragraf 1, tabel rentang HbA1c jelas, dan ditinjau oleh editor medis.',
+          l2Actions: [
+            'Pertahankan. Jadikan template acuan untuk klaster Kesehatan Preventif.'
+          ],
+          l3Status: 'connected',
+          l3Imp: '8,920', l3Clk: '412', l3Ctr: '4.6%', l3Pos: '4.2',
+          l3Overlap: 'Klaster sehat dengan 5 internal link terhubung.'
+        },
+        'art-6': {
+          badge: 'HEALTHY / KEEP',
+          badgeClass: 'bg-success-container text-on-success-container',
+          metaTop: 'P3 • Effort: Low • WP #7088',
+          title: 'Cara Lapor SPT Tahunan Investor Saham Ritel',
+          slug: 'finpulse.co/lapor-spt-investor-saham',
+          gen: 'Gen-v3.1 (30 Nov 2026)',
+          score: '86',
+          scoreClass: 'text-success',
+          sTech: '90', sOnpage: '84', sContent: '88', sGeo: '82', sCluster: '85',
+          l1Artifact: 'Bersih. Tidak ada artefak atau broken link.',
+          l1Http: '200 OK • Indexable',
+          l1Headings: '1 H1 • 6 H2 • 1.890 kata',
+          l1Media: 'Featured OK • Alt lengkap',
+          l1Schema: 'Article + HowTo',
+          l2Intent: 'Intent: Informational',
+          l2Geo: 'Langkah pelaporan DJP Online terstruktur rapi dengan daftar dokumen yang mudah dikutip.',
+          l2Actions: [
+            'Pertahankan. Pantau pembaruan aturan Coretax pada kuartal berikutnya.'
+          ],
+          l3Status: 'connected',
+          l3Imp: '5,140', l3Clk: '204', l3Ctr: '4.0%', l3Pos: '6.8',
+          l3Overlap: 'Overlap rendah (12%). Taksonomi Pajak & Investasi konsisten.'
+        }
+      };
+
+      const rows = Array.from(document.querySelectorAll('.article-row'));
+      const bucketCards = Array.from(document.querySelectorAll('.bucket-card'));
+      const searchInput = document.getElementById('filter-search');
+      const siteSelect = document.getElementById('filter-site');
+      const cohortSelect = document.getElementById('filter-cohort');
+      const scoreSelect = document.getElementById('filter-score');
+      const resetBtn = document.getElementById('btn-reset-filters');
+      const countLabel = document.getElementById('table-count-label');
+
+      let activeBucket = 'ALL';
+
+      function renderInspector(id) {
+        const d = articlesData[id];
+        if (!d) return;
+
+        const badgeEl = document.getElementById('insp-badge');
+        badgeEl.textContent = d.badge;
+        badgeEl.className = 'inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm text-label-sm ' + d.badgeClass;
+
+        document.getElementById('insp-meta-top').textContent = d.metaTop;
+        document.getElementById('insp-title').textContent = d.title;
+        document.getElementById('insp-slug').textContent = d.slug;
+        document.getElementById('insp-gen').textContent = d.gen;
+
+        const scoreEl = document.getElementById('insp-score');
+        scoreEl.textContent = d.score;
+        scoreEl.className = 'font-headline text-display-lg tabular-nums ' + d.scoreClass;
+
+        document.getElementById('insp-s-tech').textContent = d.sTech;
+        document.getElementById('insp-s-onpage').textContent = d.sOnpage;
+        document.getElementById('insp-s-content').textContent = d.sContent;
+        document.getElementById('insp-s-geo').textContent = d.sGeo;
+        document.getElementById('insp-s-cluster').textContent = d.sCluster;
+
+        document.getElementById('insp-l1-artifact').textContent = d.l1Artifact;
+        document.getElementById('insp-l1-http').textContent = d.l1Http;
+        document.getElementById('insp-l1-headings').textContent = d.l1Headings;
+        document.getElementById('insp-l1-media').textContent = d.l1Media;
+        document.getElementById('insp-l1-schema').textContent = d.l1Schema;
+
+        document.getElementById('insp-l2-intent').textContent = d.l2Intent;
+        document.getElementById('insp-l2-geo').textContent = d.l2Geo;
+        const actionsUl = document.getElementById('insp-l2-actions');
+        actionsUl.innerHTML = d.l2Actions.map(a => '<li>' + a + '</li>').join('');
+
+        document.getElementById('insp-l3-status').textContent = d.l3Status;
+        document.getElementById('insp-l3-imp').textContent = d.l3Imp;
+        document.getElementById('insp-l3-clk').textContent = d.l3Clk;
+        document.getElementById('insp-l3-ctr').textContent = d.l3Ctr;
+        document.getElementById('insp-l3-pos').textContent = d.l3Pos;
+        document.getElementById('insp-l3-overlap').textContent = d.l3Overlap;
+      }
+
+      function applyFilters() {
+        const q = (searchInput.value || '').toLowerCase().trim();
+        const site = siteSelect.value;
+        const cluster = cohortSelect.value;
+        const scoreRange = scoreSelect.value;
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+          const text = row.textContent.toLowerCase();
+          const rBucket = row.getAttribute('data-bucket');
+          const rSite = row.getAttribute('data-site');
+          const rCluster = row.getAttribute('data-cluster');
+          const rScore = parseInt(row.getAttribute('data-score'), 10);
+
+          let match = true;
+          if (activeBucket !== 'ALL' && rBucket !== activeBucket) match = false;
+          if (site !== 'ALL' && rSite !== site) match = false;
+          if (cluster !== 'ALL' && rCluster !== cluster) match = false;
+          if (q && !text.includes(q)) match = false;
+          if (scoreRange === 'LOW' && rScore >= 50) match = false;
+          if (scoreRange === 'MID' && (rScore < 50 || rScore >= 75)) match = false;
+          if (scoreRange === 'HIGH' && rScore < 75) match = false;
+
+          row.hidden = !match;
+          if (match) visibleCount++;
+        });
+
+        countLabel.textContent = 'Menampilkan ' + visibleCount + ' artikel sesuai filter (dari 122 total batch)';
+      }
+
+      rows.forEach(row => {
+        row.addEventListener('click', () => {
+          rows.forEach(r => {
+            r.removeAttribute('aria-selected');
+            r.classList.remove('bg-surface-container-high');
+          });
+          row.setAttribute('aria-selected', 'true');
+          row.classList.add('bg-surface-container-high');
+          renderInspector(row.getAttribute('data-article-id'));
+        });
+      });
+
+      bucketCards.forEach(card => {
+        card.addEventListener('click', () => {
+          const b = card.getAttribute('data-bucket-filter');
+          if (activeBucket === b) {
+            activeBucket = 'ALL';
+            card.classList.remove('border-primary', 'bg-surface-container');
+          } else {
+            activeBucket = b;
+            bucketCards.forEach(c => c.classList.remove('border-primary', 'bg-surface-container'));
+            card.classList.add('border-primary', 'bg-surface-container');
+          }
+          applyFilters();
+        });
+      });
+
+      [searchInput, siteSelect, cohortSelect, scoreSelect].forEach(el => {
+        el.addEventListener('input', applyFilters);
+        el.addEventListener('change', applyFilters);
+      });
+
+      resetBtn.addEventListener('click', () => {
+        activeBucket = 'ALL';
+        searchInput.value = '';
+        siteSelect.value = 'ALL';
+        cohortSelect.value = 'ALL';
+        scoreSelect.value = 'ALL';
+        bucketCards.forEach(c => c.classList.remove('border-primary', 'bg-surface-container'));
+        applyFilters();
+      });
+
+      const tabs = Array.from(document.querySelectorAll('.insp-tab'));
+      const panels = Array.from(document.querySelectorAll('.insp-panel'));
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const targetId = 'panel-' + tab.getAttribute('data-tab-target');
+          tabs.forEach(t => {
+            t.setAttribute('aria-selected', 'false');
+            t.classList.remove('bg-surface-container-high', 'text-primary');
+            t.classList.add('text-on-surface-variant');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.add('bg-surface-container-high', 'text-primary');
+          tab.classList.remove('text-on-surface-variant');
+
+          panels.forEach(p => {
+            p.hidden = p.id !== targetId;
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

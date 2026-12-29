@@ -4,22 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Audit Artikel — Dashboard</title>
+  <title>WP Audit &amp; GEO — Audit Artikel Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">A</div>
+      <div class="brand-mark" aria-hidden="true">
+        <span class="material-symbols-outlined">fact_check</span>
+      </div>
       <div>
-        <div class="brand-title">Audit Artikel</div>
-        <div class="brand-sub">Post-publish WordPress grouping &amp; audit</div>
+        <div class="brand-title">WP Audit &amp; GEO</div>
+        <div class="brand-sub">Post-publish WordPress grouping &amp; audit • 25–35h</div>
       </div>
     </div>
     <div class="topbar-controls">
+      <div class="readonly-pill" title="Mode aman default: tidak ada perubahan otomatis ke WordPress">
+        <span class="dot"></span>
+        <span>READ-ONLY / DRY-RUN</span>
+      </div>
       <label for="batch-select">Batch</label>
       <select id="batch-select" aria-label="Pilih batch audit"></select>
-      <button class="btn" id="refresh-btn" type="button" title="Muat ulang data batch">⟳ Refresh</button>
+      <button class="btn" id="refresh-btn" type="button" title="Muat ulang data batch">
+        <span class="material-symbols-outlined btn-icon" aria-hidden="true">refresh</span>
+        <span>Refresh</span>
+      </button>
       <span class="conn" id="connection-status"><span class="dot"></span><span class="conn-text">Menghubungkan…</span></span>
     </div>
   </header>
