@@ -123,7 +123,8 @@ async function runLayer2(ctx) {
     logger: ctx.logger || null,
     fetchImpl: ctx.fetchImpl || null,
   });
-  if (!ctx.client && !(ctx.apiKey || process.env.GEMINI_API_KEY)) {
+  // Estimasi token/biaya tidak memanggil API, jadi boleh dijalankan tanpa API key.
+  if (!ctx.client && !ctx.estimateOnly && !(ctx.apiKey || process.env.GEMINI_API_KEY)) {
     return { ...base, error: 'GEMINI_API_KEY belum diisi; Layer 2 dilewati' };
   }
 

@@ -222,7 +222,7 @@ function createDashboardApp({ db, config = {} } = {}) {
       topPriorities,
       overlaps: overlaps.slice(0, 50),
       reconciliation: recon,
-      taxonomyFlags: taxFlags.map((t) => ({ siteId: t.site_id, key: t.group_key, kind: t.group_label, ...(parseJson(t.meta_json, {})) })),
+      taxonomyFlags: taxFlags.map((t) => ({ siteId: t.site_id, key: t.group_key, kind: t.group_label, count: t.count, ...(parseJson(t.meta_json, {})) })),
     });
   });
 

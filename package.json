@@ -7,7 +7,7 @@
   "scripts": {
     "audit": "node src/cli.js audit",
     "dashboard": "node src/cli.js dashboard",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "fixtures:build": "node test/fixtures/generate.js"
   },
   "engines": {

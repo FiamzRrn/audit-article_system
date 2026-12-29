@@ -6,7 +6,7 @@ const { DatabaseSync } = require('node:sqlite');
 const {
   loadConfig, getConfiguredSites, resolveFromRoot,
 } = require('../lib/config');
-const { openAuditDb, resolveDbPath } = require('../lib/db');
+const { openAuditDb, resolveDbPath, getSiteRow, upsertSite } = require('../lib/db');
 const { createLogger } = require('../lib/logger');
 const { WordPressClient } = require('../ingestion/wordpressClient');
 const { FixtureSource } = require('../ingestion/fixtureSource');
@@ -304,6 +304,20 @@ async function runAudit(options = {}, deps = {}) {
     }
   }
   if (!db && !dryRun) db = openAuditDb(dbPath);
+  // Simpan metadata situs (tanpa kredensial) agar dashboard & audit berikutnya tahu situs mana yang pernah diproses.
+  if (db && !dryRun) {
+    try {
+      for (const site of sites) {
+        const exists = Boolean(getSiteRow(db, site.id));
+        upsertSite(db, {
+          id: site.id, name: site.name, url: site.url, sourceLabel: site.sourceLabel || 'manual',
+          language: site.language || 'id', timezone: site.timezone || config.timezone || 'Asia/Jakarta', enabled: site.enabled !== false,
+        }, { isUpdate: exists });
+      }
+    } catch (err) {
+      logger.warn(`Gagal menyimpan metadata situs: ${err.message}`);
+    }
+  }
 
   logger.info(`Batch ${batchId} | sumber=${sourceMode} | situs=${sites.map((s) => s.id).join(', ')} | mode=${dryRun ? 'dry-run' : (options.reAudit ? 're-audit' : 'normal')}${baseLlmSkipReason ? ` | LLM: ${baseLlmSkipReason}` : ''}`);
 
@@ -544,6 +558,8 @@ async function runAudit(options = {}, deps = {}) {
       applyMergeDecisions(siteResults, grouped.pairs, config);
       for (const r of siteResults) {
         r.actionBucket = r.bucket;
+        // Keputusan merge dapat mengubah bucket final; perbandingan riwayat harus memakai bucket final.
+        if (r.comparison) r.comparison.bucketChanged = r.comparison.previousBucket !== r.actionBucket;
         r.canonicalTarget = r.canonicalTarget ?? null;
         r.scores.reasons = r.reasons;
         if (r.mergeInfo) r.scores.mergeInfo = r.mergeInfo;

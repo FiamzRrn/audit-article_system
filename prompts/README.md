@@ -6,7 +6,7 @@ Folder ini menyimpan prompt Layer 2 yang **tidak di-hardcode** di dalam fungsi. 
 
 | File | Versi | Kegunaan |
 | --- | --- | --- |
-| `layer2-review.md` | `1.0.0` | Prompt penilaian konten, SEO, GE0, E-E-A-T, freshness |
+| `layer2-review.md` | `1.0.0` | Prompt penilaian konten, SEO, GEO, E-E-A-T, freshness |
 | `layer2-review.schema.json` | `1.0.0` | JSON Schema output Layer 2 (divalidasi Zod di `src/audit/schema.js`) |
 
 ## Aturan perubahan

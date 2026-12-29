@@ -190,7 +190,7 @@ function applyMergeDecisions(results, pairs, config) {
     r.priority = 'P1';
     r.effort = 'medium';
     const target = byId.get(r.canonicalTarget);
-    const reason = `Digabung ke artikel #${r.canonicalTarget}${target ? ` (${target.title})` : ''}: kemiripan ${pct(info.pair.overall, 1, 0)} (${info.pair.kind})`;
+    const reason = `Digabung ke artikel #${r.canonicalTarget}${target ? ` (${target.title})` : ''}: kemiripan ${pct(info.pair.overall, 1, 0)}% (${info.pair.kind})`;
     r.reasons = [reason, ...(r.reasons || []).filter((x) => !x.startsWith('Digabung ke artikel'))];
     r.mergeInfo = { target: r.canonicalTarget, overall: info.pair.overall, kind: info.pair.kind };
   }
