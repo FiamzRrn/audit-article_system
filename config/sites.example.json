@@ -1,0 +1,25 @@
+{
+  "_comment": "Contoh konfigurasi multi-site. Salin ke config/sites.json lalu sesuaikan. JANGAN menulis password/token di sini: isi hanya NAMA environment variable yang menyimpan kredensial.",
+  "sites": [
+    {
+      "id": "site-a",
+      "name": "Site A",
+      "url": "https://example.com",
+      "usernameEnv": "WP_SITE_A_USERNAME",
+      "appPasswordEnv": "WP_SITE_A_APP_PASSWORD",
+      "sourceLabel": "generator-general",
+      "generator": "generate-article-application_general-usage",
+      "promptVersion": "legacy-hardcoded-v1",
+      "aiModel": "gemini-3.5-flash-lite",
+      "language": "id",
+      "timezone": "Asia/Jakarta",
+      "liveBaseUrl": "",
+      "generatorDbEnv": "GENERATOR_DATABASE_URL",
+      "generatorDbWebsiteIds": [],
+      "generatorExportFile": "",
+      "gscSiteUrlEnv": "GSC_SITE_URL",
+      "ga4PropertyIdEnv": "GA4_PROPERTY_ID",
+      "enabled": false
+    }
+  ]
+}

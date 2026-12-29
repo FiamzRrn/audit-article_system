@@ -1,0 +1,202 @@
+{
+  "version": "1.0.0",
+  "language": "id",
+  "timezone": "Asia/Jakarta",
+  "window": {
+    "targetAgeDays": 30,
+    "toleranceDays": 5,
+    "minAutoAgeDays": 30
+  },
+  "thresholds": {
+    "thinContentWords": 600,
+    "recommendedWords": 700,
+    "metaTitleMin": 30,
+    "metaTitleMax": 60,
+    "metaDescMin": 50,
+    "metaDescMax": 155,
+    "minInternalLinks": 2,
+    "minExternalLinks": 2,
+    "minFaqQuestions": 3,
+    "keywordDensityMin": 0.3,
+    "keywordDensityMax": 2.5,
+    "maxParagraphWords": 150,
+    "maxSentenceWords": 40,
+    "slugMaxLength": 75,
+    "maxTagsPerArticle": 8,
+    "maxLinksPerArticle": 30
+  },
+  "weights": {
+    "technical": 0.25,
+    "onPage": 0.25,
+    "content": 0.25,
+    "geo": 0.15,
+    "cluster": 0.1
+  },
+  "blend": {
+    "technical": { "layer1": 1.0, "layer2": 0.0 },
+    "onPage": { "layer1": 0.8, "layer2": 0.2 },
+    "content": { "layer1": 0.4, "layer2": 0.6 },
+    "geo": { "layer1": 0.4, "layer2": 0.6 },
+    "cluster": { "layer1": 1.0, "layer2": 0.0 }
+  },
+  "layer2Dimensions": {
+    "onPage": { "intent_fit": 1.0 },
+    "content": { "content_depth": 0.4, "eeat": 0.3, "freshness": 0.2, "tone_language": 0.1 },
+    "geo": { "geo_readiness": 1.0 }
+  },
+  "layer1Checks": {
+    "technical": [
+      { "id": "http_status_ok", "label": "HTTP 200", "weight": 4, "severity": "critical", "critical": true, "recommendation": "Perbaiki error HTTP halaman (4xx/5xx/timeout) sebelum optimasi lain." },
+      { "id": "no_redirect", "label": "Tanpa redirect berantai", "weight": 2, "severity": "medium", "recommendation": "Gunakan URL final sebagai canonical/link internal dan perbaiki rantai redirect." },
+      { "id": "https", "label": "Halaman memakai HTTPS", "weight": 1, "severity": "low", "recommendation": "Aktifkan HTTPS dan redirect 301 dari HTTP." },
+      { "id": "canonical_present", "label": "Tag canonical ada", "weight": 2, "severity": "high", "recommendation": "Tambahkan <link rel=\"canonical\"> ke URL artikel." },
+      { "id": "canonical_matches", "label": "Canonical cocok dengan URL halaman", "weight": 2, "severity": "high", "recommendation": "Samakan canonical dengan URL final artikel." },
+      { "id": "indexable", "label": "Halaman dapat diindeks", "weight": 4, "severity": "critical", "critical": true, "recommendation": "Hapus noindex pada meta robots / header X-Robots-Tag bila artikel layak tayang." },
+      { "id": "lang_attr", "label": "Atribut lang HTML sesuai", "weight": 1, "severity": "low", "recommendation": "Setel atribut lang=\"id\" pada <html>." },
+      { "id": "single_h1", "label": "Tepat satu H1", "weight": 3, "severity": "critical", "critical": true, "recommendation": "Pastikan artikel memiliki tepat satu H1 yang sesuai judul." },
+      { "id": "heading_hierarchy", "label": "Hierarki heading tidak melompat", "weight": 3, "severity": "high", "recommendation": "Susun ulang heading agar berurutan (H1 → H2 → H3), tanpa lompatan level." },
+      { "id": "h1_before_h2", "label": "H1 muncul sebelum H2", "weight": 1, "severity": "low", "recommendation": "Tempatkan H1 di awal konten sebelum subjudul H2." },
+      { "id": "h2_present", "label": "Minimal satu H2", "weight": 2, "severity": "medium", "recommendation": "Pecah konten dengan minimal satu subjudul H2 yang jelas." },
+      { "id": "structured_data_present", "label": "JSON-LD terdeteksi", "weight": 2, "severity": "medium", "recommendation": "Tambahkan structured data JSON-LD (Article minimal)." },
+      { "id": "structured_data_article", "label": "Schema Article/BlogPosting", "weight": 2, "severity": "medium", "recommendation": "Tambahkan schema Article/BlogPosting lengkap (headline, datePublished, author, image)." },
+      { "id": "structured_data_faq", "label": "Schema FAQPage", "weight": 1, "severity": "low", "recommendation": "Tambahkan schema FAQPage yang sesuai dengan bagian FAQ." },
+      { "id": "structured_data_breadcrumb", "label": "Schema BreadcrumbList", "weight": 1, "severity": "low", "recommendation": "Tambahkan schema BreadcrumbList atau aktifkan breadcrumb plugin SEO." },
+      { "id": "no_ai_artifacts", "label": "Tidak ada sisa kalimat AI", "weight": 4, "severity": "critical", "critical": true, "recommendation": "Hapus kalimat sisa AI ('As an AI', 'Berikut artikelnya', dll.) dari konten." },
+      { "id": "no_raw_markdown", "label": "Tidak ada markdown mentah bocor", "weight": 2, "severity": "critical", "critical": true, "recommendation": "Bersihkan markdown mentah (##, **, ```) yang bocor ke konten." },
+      { "id": "no_placeholders", "label": "Tidak ada placeholder", "weight": 2, "severity": "critical", "critical": true, "recommendation": "Ganti placeholder ([insert ...], TODO, TBD, lorem ipsum) dengan konten nyata." },
+      { "id": "no_repeated_paragraphs", "label": "Tidak ada paragraf berulang", "weight": 2, "severity": "medium", "recommendation": "Hapus paragraf yang terduplikasi di dalam artikel." },
+      { "id": "no_rendering_errors", "label": "Tidak ada error rendering", "weight": 3, "severity": "critical", "critical": true, "recommendation": "Perbaiki error PHP/fatal error/warning yang tampil di halaman." },
+      { "id": "lang_matches_content", "label": "Bahasa konten konsisten", "weight": 1, "severity": "low", "recommendation": "Pastikan bahasa konten konsisten dengan bahasa situs (Indonesia)." }
+    ],
+    "onPage": [
+      { "id": "title_present", "label": "Title tag ada", "weight": 2, "severity": "critical", "critical": true, "recommendation": "Isi title tag halaman." },
+      { "id": "title_length", "label": "Panjang title tag 30–60 karakter", "weight": 3, "severity": "medium", "recommendation": "Atur panjang title tag 30–60 karakter tanpa memotong kata." },
+      { "id": "meta_desc_present", "label": "Meta description ada", "weight": 2, "severity": "high", "recommendation": "Tambahkan meta description unik yang merangkum artikel." },
+      { "id": "meta_desc_length", "label": "Panjang meta description 50–155 karakter", "weight": 3, "severity": "medium", "recommendation": "Atur meta description 50–155 karakter, utamakan sekitar 150 karakter." },
+      { "id": "meta_desc_complete", "label": "Meta description kalimat lengkap", "weight": 1, "severity": "low", "recommendation": "Akhiri meta description dengan tanda baca dan hilangkan ellipsis." },
+      { "id": "slug_clean", "label": "Slug bersih & lowercase", "weight": 2, "severity": "medium", "recommendation": "Gunakan slug lowercase, huruf/angka/tanda hubung, maksimal 75 karakter." },
+      { "id": "slug_keyword", "label": "Keyword ada di slug", "weight": 2, "severity": "low", "recommendation": "Sertakan keyword utama pada slug URL." },
+      { "id": "keyword_in_title", "label": "Keyword ada di title", "weight": 3, "severity": "high", "recommendation": "Sertakan keyword utama di title tag/judul." },
+      { "id": "keyword_in_first_paragraph", "label": "Keyword ada di paragraf pembuka", "weight": 3, "severity": "high", "recommendation": "Sebut keyword utama di 100 kata pertama, idealnya di kalimat pertama." },
+      { "id": "keyword_in_h2", "label": "Keyword ada di subjudul H2/H3", "weight": 2, "severity": "low", "recommendation": "Sertakan keyword utama atau variasinya di minimal satu H2/H3." },
+      { "id": "keyword_density_ok", "label": "Kepadatan keyword 0,3–2,5%", "weight": 2, "severity": "low", "recommendation": "Naikkan atau turunkan pemakaian keyword agar berada di kisaran 0,3–2,5%." },
+      { "id": "keyword_in_meta_desc", "label": "Keyword ada di meta description", "weight": 1, "severity": "low", "recommendation": "Sertakan keyword utama di meta description." },
+      { "id": "internal_links_min", "label": "Minimal 2 link internal", "weight": 3, "severity": "medium", "recommendation": "Tambahkan minimal 2 link internal kontekstual ke artikel/halaman lain di domain yang sama." },
+      { "id": "external_links_min", "label": "Minimal 2 link keluar", "weight": 2, "severity": "low", "recommendation": "Tambahkan minimal 2 link ke sumber eksternal terpercaya." },
+      { "id": "internal_links_valid", "label": "Tidak ada link internal rusak", "weight": 3, "severity": "critical", "critical": true, "recommendation": "Perbaiki atau hapus link internal yang mengembalikan 4xx/5xx." },
+      { "id": "external_links_valid", "label": "Tidak ada link eksternal rusak", "weight": 2, "severity": "high", "recommendation": "Perbaiki atau ganti link eksternal yang rusak/timeout." },
+      { "id": "images_alt_complete", "label": "Semua gambar punya alt text", "weight": 2, "severity": "medium", "recommendation": "Tambahkan alt text deskriptif untuk semua gambar konten." },
+      { "id": "images_valid", "label": "URL gambar tidak rusak", "weight": 1, "severity": "low", "recommendation": "Perbaiki URL gambar yang mengembalikan 4xx/5xx." },
+      { "id": "featured_image_set", "label": "Featured image tersedia", "weight": 2, "severity": "medium", "recommendation": "Pasang featured image dengan nama file & alt yang relevan." },
+      { "id": "og_complete", "label": "Open Graph lengkap", "weight": 1, "severity": "low", "recommendation": "Lengkapi og:title, og:description, dan og:image." },
+      { "id": "no_orphan_page", "label": "Artikel tidak orphan", "weight": 2, "severity": "medium", "recommendation": "Tambahkan link internal dari artikel lain ke artikel ini (bukan hanya link keluar)." }
+    ],
+    "content": [
+      { "id": "word_count_ok", "label": "Panjang konten ≥ ambang thin content", "weight": 4, "severity": "high", "recommendation": "Tambahkan kedalaman materi hingga minimal 600 kata (disarankan 700+ kata di luar FAQ)." },
+      { "id": "word_count_recommended", "label": "Panjang konten ≥ 700 kata", "weight": 2, "severity": "low", "recommendation": "Perluas artikel menjadi minimal 700 kata agar kompetitif." },
+      { "id": "paragraph_length_ok", "label": "Paragraf tidak terlalu panjang", "weight": 2, "severity": "low", "recommendation": "Pecah paragraf yang lebih dari 150 kata menjadi paragraf lebih pendek." },
+      { "id": "sentence_length_ok", "label": "Kalimat tidak terlalu panjang", "weight": 2, "severity": "low", "recommendation": "Pendekkan kalimat yang lebih dari 40 kata agar mudah dibaca." },
+      { "id": "duplicate_content_low", "label": "Bukan duplikat artikel lain", "weight": 2, "severity": "medium", "recommendation": "Tulis ulang bagian yang identik atau gabungkan dengan artikel kanonik." },
+      { "id": "faq_visible", "label": "FAQ tampil di konten", "weight": 1, "severity": "low", "recommendation": "Pastikan bagian FAQ (minimal 3 tanya-jawab) tampil di konten." }
+    ],
+    "geo": [
+      { "id": "answer_first", "label": "Jawaban langsung di awal", "weight": 4, "severity": "high", "recommendation": "Tambahkan jawaban langsung 2–4 kalimat di paragraf pembuka sebelum H2 pertama, mengandung keyword utama." },
+      { "id": "faq_section", "label": "FAQ ≥ 3 tanya-jawab", "weight": 3, "severity": "medium", "recommendation": "Tambahkan bagian FAQ berisi minimal 3 pertanyaan yang relevan dengan keyword." },
+      { "id": "question_headings", "label": "Ada heading berbentuk pertanyaan", "weight": 1, "severity": "low", "recommendation": "Ubah minimal satu H2/H3 menjadi pertanyaan yang dicari pengguna." },
+      { "id": "has_list_or_table", "label": "Ada list atau tabel", "weight": 2, "severity": "low", "recommendation": "Sajikan sebagian informasi sebagai daftar langkah atau tabel perbandingan." },
+      { "id": "entity_definition", "label": "Definisi entitas jelas", "weight": 1, "severity": "low", "recommendation": "Tambahkan definisi singkat entitas utama ('X adalah ...') di bagian awal." },
+      { "id": "citable_data", "label": "Ada data/sumber yang bisa dikutip", "weight": 1, "severity": "low", "recommendation": "Sertakan angka, data, atau rujukan sumber yang jelas dan bisa diverifikasi." }
+    ],
+    "cluster": [
+      { "id": "wp_category_assigned", "label": "Kategori WordPress sesuai", "weight": 3, "severity": "high", "recommendation": "Tetapkan kategori WordPress yang spesifik (bukan Uncategorized/default)." },
+      { "id": "wp_tags_present", "label": "Tag WordPress terisi", "weight": 2, "severity": "low", "recommendation": "Tambahkan 2–5 tag relevan yang konsisten dengan taksonomi situs." },
+      { "id": "tags_not_excessive", "label": "Jumlah tag wajar", "weight": 1, "severity": "low", "recommendation": "Kurangi tag hingga maksimal 8 per artikel." },
+      { "id": "cluster_size_ok", "label": "Klaster topik punya artikel pendukung", "weight": 2, "severity": "medium", "recommendation": "Bangun artikel pendukung dalam klaster topik yang sama dan saling tautkan." },
+      { "id": "cluster_category_consistent", "label": "Kategori konsisten dalam klaster", "weight": 1, "severity": "low", "recommendation": "Samakan kategori WordPress untuk artikel dalam klaster yang sama." },
+      { "id": "no_cannibalization", "label": "Tidak ada kanibalisasi keyword", "weight": 3, "severity": "medium", "recommendation": "Gabungkan artikel yang kanibal atau bedakan target keyword dan intent." }
+    ]
+  },
+  "buckets": {
+    "healthyMinScore": 85,
+    "optimizeMinScore": 55,
+    "pruneBelowScore": 45,
+    "duplicateContentThreshold": 0.8,
+    "thinContentPrune": true,
+    "criticalOverridesMerge": false
+  },
+  "overlap": {
+    "cannibalizationThreshold": 0.55,
+    "mergeThreshold": 0.62,
+    "duplicateThreshold": 0.8,
+    "shingleSize": 5,
+    "weights": {
+      "title": 0.3,
+      "keyword": 0.25,
+      "slug": 0.15,
+      "contentShingle": 0.2,
+      "contentTfidf": 0.1
+    },
+    "minScoreToReport": 0.45,
+    "maxComparisons": 3000
+  },
+  "cluster": {
+    "similarityThreshold": 0.32,
+    "topTerms": 3
+  },
+  "intent": {
+    "default": "informational"
+  },
+  "taxonomy": {
+    "overweightShare": 0.4,
+    "overweightMinArticles": 5,
+    "defaultCategoryNames": ["uncategorized", "tanpa kategori", "umum", "berita", "blog"],
+    "consistencySampleMin": 3
+  },
+  "llm": {
+    "enabled": true,
+    "model": "gemini-3.5-flash-lite",
+    "promptFile": "prompts/layer2-review.md",
+    "schemaFile": "prompts/layer2-review.schema.json",
+    "temperature": 0.2,
+    "maxOutputTokens": 2048,
+    "maxContentChars": 9000,
+    "maxArticlesPerBatch": 200,
+    "timeoutMs": 45000,
+    "retries": 2,
+    "delayMs": 3500,
+    "estimateCharsPerToken": 4,
+    "priceInputPerMTok": 0.1,
+    "priceOutputPerMTok": 0.4,
+    "maxEstimatedCostUsd": 5
+  },
+  "http": {
+    "wp": {
+      "timeoutMs": 20000,
+      "retries": 3,
+      "retryBaseMs": 800,
+      "delayMs": 200,
+      "perPage": 100
+    },
+    "live": {
+      "timeoutMs": 15000,
+      "retries": 2,
+      "retryBaseMs": 500,
+      "userAgent": "Mozilla/5.0 (compatible; AuditArticleBot/1.0; +local-audit)"
+    },
+    "linkCheck": {
+      "enabled": true,
+      "checkExternal": true,
+      "timeoutMs": 8000,
+      "retries": 1,
+      "maxConcurrency": 4,
+      "maxLinksPerArticle": 30
+    }
+  },
+  "performance": {
+    "enabled": true,
+    "windowDays": 28
+  },
+  "reporting": {
+    "topPriorities": 10
+  }
+}

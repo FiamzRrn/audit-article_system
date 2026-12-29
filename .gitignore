@@ -1,0 +1,26 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+config/sites.json
+config/sites.local.json
+
+# Runtime data & outputs
+data/
+reports/
+logs/
+*.log
+*.sqlite
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Dependencies
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

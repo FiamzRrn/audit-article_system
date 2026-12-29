@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Layer2ContentReview",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scores", "suggested_bucket", "summary", "strengths", "issues", "recommendations", "freshness"],
+  "properties": {
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intent_fit", "content_depth", "eeat", "geo_readiness", "freshness", "tone_language"],
+      "properties": {
+        "intent_fit": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "content_depth": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "eeat": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "geo_readiness": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "freshness": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "tone_language": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "suggested_bucket": {
+      "type": "string",
+      "enum": ["HEALTHY / KEEP", "OPTIMIZE / UPDATE", "MERGE / CONSOLIDATE", "PRUNE / NOINDEX / REDIRECT", "CRITICAL FIX"]
+    },
+    "summary": { "type": "string", "minLength": 10, "maxLength": 800 },
+    "strengths": {
+      "type": "array",
+      "maxItems": 6,
+      "items": { "type": "string", "minLength": 3, "maxLength": 240 }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dimension", "severity", "description"],
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": ["intent_fit", "content_depth", "eeat", "geo_readiness", "freshness", "tone_language"]
+          },
+          "severity": { "type": "string", "enum": ["high", "medium", "low"] },
+          "description": { "type": "string", "minLength": 5, "maxLength": 400 },
+          "evidence": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    "recommendations": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "area", "priority", "effort"],
+        "properties": {
+          "action": { "type": "string", "minLength": 8, "maxLength": 400 },
+          "area": { "type": "string", "enum": ["content", "seo", "geo", "structure", "internal_link", "media", "factual"] },
+          "priority": { "type": "string", "enum": ["P1", "P2", "P3"] },
+          "effort": { "type": "string", "enum": ["low", "medium", "high"] }
+        }
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["needs_update", "outdated_claims"],
+      "properties": {
+        "needs_update": { "type": "boolean" },
+        "outdated_claims": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    "citable_additions": {
+      "type": "array",
+      "maxItems": 6,
+      "items": { "type": "string", "maxLength": 300 }
+    }
+  }
+}

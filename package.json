@@ -1,0 +1,23 @@
+{
+  "name": "audit-article-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Post-publish WordPress article grouping & audit system (SEO + GEO hybrid audit, reporting, dashboard)",
+  "main": "src/index.js",
+  "scripts": {
+    "audit": "node src/cli.js audit",
+    "dashboard": "node src/cli.js dashboard",
+    "test": "node --test test/",
+    "fixtures:build": "node test/fixtures/generate.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "zod": "^3.24.1"
+  }
+}
