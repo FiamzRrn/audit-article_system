@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Audit Artikel — Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">A</div>
+      <div>
+        <div class="brand-title">Audit Artikel</div>
+        <div class="brand-sub">Post-publish WordPress grouping &amp; audit</div>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <label for="batch-select">Batch</label>
+      <select id="batch-select" aria-label="Pilih batch audit"></select>
+      <button class="btn" id="refresh-btn" type="button" title="Muat ulang data batch">⟳ Refresh</button>
+      <span class="conn" id="connection-status"><span class="dot"></span><span class="conn-text">Menghubungkan…</span></span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Bagian laporan">
+    <button class="tab active" data-tab="overview" role="tab" type="button">Ringkasan</button>
+    <button class="tab" data-tab="articles" role="tab" type="button">Artikel <span class="count" id="tab-count-articles"></span></button>
+    <button class="tab" data-tab="overlaps" role="tab" type="button">Kanibalisasi <span class="count" id="tab-count-overlaps"></span></button>
+    <button class="tab" data-tab="reconciliation" role="tab" type="button">Rekonsiliasi <span class="count" id="tab-count-recon"></span></button>
+    <button class="tab" data-tab="taxonomy" role="tab" type="button">Taksonomi</button>
+    <button class="tab" data-tab="groups" role="tab" type="button">Grup</button>
+  </nav>
+
+  <main>
+    <!-- OVERVIEW -->
+    <section class="tab-panel active" id="tab-overview" role="tabpanel">
+      <div id="overview-content">
+        <div class="state"><div class="spinner"></div><div>Memuat ringkasan batch…</div></div>
+      </div>
+    </section>
+
+    <!-- ARTICLES -->
+    <section class="tab-panel" id="tab-articles" role="tabpanel">
+      <form class="filters" id="filters" autocomplete="off">
+        <div class="field"><label for="f-site">Situs</label><select id="f-site" name="site"><option value="">Semua situs</option></select></div>
+        <div class="field"><label for="f-bucket">Action bucket</label><select id="f-bucket" name="bucket">
+          <option value="">Semua bucket</option>
+          <option value="CRITICAL FIX">CRITICAL FIX</option>
+          <option value="MERGE / CONSOLIDATE">MERGE / CONSOLIDATE</option>
+          <option value="PRUNE / NOINDEX / REDIRECT">PRUNE / NOINDEX / REDIRECT</option>
+          <option value="OPTIMIZE / UPDATE">OPTIMIZE / UPDATE</option>
+          <option value="HEALTHY / KEEP">HEALTHY / KEEP</option>
+        </select></div>
+        <div class="field"><label for="f-priority">Prioritas</label><select id="f-priority" name="priority"><option value="">Semua</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+        <div class="field"><label for="f-intent">Intent</label><select id="f-intent" name="intent"><option value="">Semua intent</option></select></div>
+        <div class="field"><label for="f-cluster">Klaster</label><select id="f-cluster" name="cluster"><option value="">Semua klaster</option></select></div>
+        <div class="field"><label for="f-cohortWeek">Cohort minggu</label><select id="f-cohortWeek" name="cohortWeek"><option value="">Semua</option></select></div>
+        <div class="field"><label for="f-cohortMonth">Cohort bulan</label><select id="f-cohortMonth" name="cohortMonth"><option value="">Semua</option></select></div>
+        <div class="field"><label for="f-minScore">Skor min</label><input id="f-minScore" name="minScore" type="number" min="0" max="100" step="1" placeholder="0"></div>
+        <div class="field"><label for="f-maxScore">Skor max</label><input id="f-maxScore" name="maxScore" type="number" min="0" max="100" step="1" placeholder="100"></div>
+        <div class="field span-2"><label for="f-search">Cari (judul, URL, keyword, slug, #ID)</label><input id="f-search" name="search" type="search" placeholder="mis. jasa seo atau 104"></div>
+        <div class="field"><label for="f-sort">Urutkan</label>
+          <select id="f-sort" name="sort">
+            <option value="">Prioritas (default)</option>
+            <option value="score_asc">Skor terendah</option>
+            <option value="score_desc">Skor tertinggi</option>
+            <option value="published_desc">Terbaru terbit</option>
+            <option value="published_asc">Terlama terbit</option>
+            <option value="overlap_desc">Kemiripan tertinggi</option>
+            <option value="title">Judul A–Z</option>
+          </select>
+        </div>
+        <div class="field"><label for="f-limit">Baris</label>
+          <select id="f-limit" name="limit"><option>25</option><option selected>50</option><option>100</option><option>200</option></select>
+        </div>
+        <div class="filter-actions">
+          <button class="btn primary" type="submit">Terapkan</button>
+          <button class="btn ghost" type="button" id="reset-filters">Reset</button>
+        </div>
+      </form>
+      <div class="toolbar">
+        <div class="info" id="articles-info">—</div>
+        <div class="info">Klik baris untuk melihat detail audit lengkap.</div>
+      </div>
+      <div id="articles-table"><div class="state"><div class="spinner"></div><div>Memuat artikel…</div></div></div>
+      <div class="pagination" id="pagination"></div>
+    </section>
+
+    <!-- OVERLAPS -->
+    <section class="tab-panel" id="tab-overlaps" role="tabpanel">
+      <div id="overlaps-content"><div class="state"><div class="spinner"></div><div>Memuat pasangan kanibal…</div></div></div>
+    </section>
+
+    <!-- RECONCILIATION -->
+    <section class="tab-panel" id="tab-reconciliation" role="tabpanel">
+      <div id="recon-content"><div class="state"><div class="spinner"></div><div>Memuat rekonsiliasi generator…</div></div></div>
+    </section>
+
+    <!-- TAXONOMY -->
+    <section class="tab-panel" id="tab-taxonomy" role="tabpanel">
+      <div id="taxonomy-content"><div class="state"><div class="spinner"></div><div>Memuat flag taksonomi…</div></div></div>
+    </section>
+
+    <!-- GROUPS -->
+    <section class="tab-panel" id="tab-groups" role="tabpanel">
+      <div id="groups-content"><div class="state"><div class="spinner"></div><div>Memuat grup…</div></div></div>
+    </section>
+  </main>
+
+  <!-- ARTICLE DETAIL DRAWER -->
+  <div class="modal" id="article-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="grow">
+          <div class="modal-title" id="modal-title">Detail artikel</div>
+          <div class="cell-sub" id="modal-subtitle"></div>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Tutup detail">✕</button>
+      </div>
+      <div class="modal-body" id="article-detail">
+        <div class="state"><div class="spinner"></div><div>Memuat detail…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="ui.js"></script>
+  <script src="views.js"></script>
+  <script src="detail.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

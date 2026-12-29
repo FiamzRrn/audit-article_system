@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "name": "Uncategorized",
+    "slug": "uncategorized",
+    "count": 0
+  },
+  {
+    "id": 2,
+    "name": "SEO",
+    "slug": "seo",
+    "count": 6
+  },
+  {
+    "id": 3,
+    "name": "Content Marketing",
+    "slug": "content-marketing",
+    "count": 1
+  },
+  {
+    "id": 4,
+    "name": "Teknis",
+    "slug": "teknis",
+    "count": 1
+  }
+]

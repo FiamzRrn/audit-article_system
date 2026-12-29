@@ -457,7 +457,7 @@ function buildGeneratorFeedbackMarkdown({ data, articles }) {
           c.id, c.label, c.component, c.critical ? 'critical' : c.severity, `${c.failed}/${c.applicable}`,
           pctText(c.failed, c.applicable), round(c.failed * c.weight, 1), c.recommendation || '',
         ]),
-      );
+      ));
       lines.push('');
       lines.push('**Rekomendasi untuk tim generator (prioritas tertinggi):**');
       for (const c of failing.slice(0, 7)) {
@@ -554,12 +554,6 @@ function buildGeneratorFeedbackMarkdown({ data, articles }) {
 }
 
 // ---------- CSV ----------
-
-function csvCell(value) {
-  const s = value === null || value === undefined ? '' : String(value);
-  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
 
 function buildCsv(articles) {
   const headers = [

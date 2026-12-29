@@ -1,0 +1,57 @@
+{
+  "exported_at": "2026-12-29T05:00:00.000Z",
+  "site": "site-b",
+  "articles": [
+    {
+      "id": 7201,
+      "website_id": 1,
+      "website_url": "https://site-b.example",
+      "wp_post_id": 201,
+      "wp_link": "https://site-b.example/digital-marketing-agency/",
+      "keyword": "digital marketing agency",
+      "title": "Digital Marketing Agency untuk UMKM yang Sedang Bertumbuh",
+      "meta_title": "Digital Marketing Agency untuk UMKM yang Bertumbuh",
+      "meta_description": "Digital marketing agency membantu UMKM merancang kampanye terukur di kanal digital. Simak layanan, alur kerja, dan indikator keberhasilan yang dipantau.",
+      "slug": "digital-marketing-agency",
+      "status": "published",
+      "prompt_version": "v2.3.0",
+      "ai_model": "gemini-3.5-flash",
+      "created_at": "2026-11-30T03:05:00.000Z",
+      "updated_at": "2026-11-30T03:05:00.000Z"
+    },
+    {
+      "id": 7202,
+      "website_id": 1,
+      "website_url": "https://site-b.example",
+      "wp_post_id": 202,
+      "wp_link": "https://site-b.example/jasa-desain-logo/",
+      "keyword": "jasa desain logo",
+      "title": "Jasa Desain Logo Profesional untuk UMKM",
+      "meta_title": "Jasa Desain Logo Profesional untuk UMKM",
+      "meta_description": "Jasa desain logo profesional untuk UMKM yang ingin memiliki identitas visual kuat dan mudah dikenali calon pelanggan.",
+      "slug": "jasa-desain-logo",
+      "status": "published",
+      "prompt_version": "v2.3.0",
+      "ai_model": "gemini-3.5-flash",
+      "created_at": "2026-12-01T03:40:00.000Z",
+      "updated_at": "2026-12-01T03:40:00.000Z"
+    },
+    {
+      "id": 7203,
+      "website_id": 1,
+      "website_url": "https://site-b.example",
+      "wp_post_id": 203,
+      "wp_link": "https://site-b.example/harga-digital-marketing-umkm/",
+      "keyword": "harga digital marketing",
+      "title": "Harga Digital Marketing untuk UMKM: Rincian dan Tips Hemat",
+      "meta_title": "Harga Digital Marketing UMKM: Rincian dan Tips Hemat",
+      "meta_description": "Harga digital marketing untuk UMKM berbeda tergantung saluran dan ruang lingkup. Simak rincian biaya, tips hemat, dan cara menilai hasil kampanye.",
+      "slug": "harga-jasa-digital-marketing",
+      "status": "published",
+      "prompt_version": "v2.3.0",
+      "ai_model": "gemini-3.5-flash",
+      "created_at": "2026-12-02T03:25:00.000Z",
+      "updated_at": "2026-12-02T03:25:00.000Z"
+    }
+  ]
+}

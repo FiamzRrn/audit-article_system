@@ -1,0 +1,32 @@
+[
+  {
+    "id": 21,
+    "name": "Digital Marketing",
+    "slug": "digital-marketing",
+    "count": 2
+  },
+  {
+    "id": 22,
+    "name": "UMKM",
+    "slug": "umkm",
+    "count": 2
+  },
+  {
+    "id": 23,
+    "name": "Logo",
+    "slug": "logo",
+    "count": 1
+  },
+  {
+    "id": 24,
+    "name": "Branding",
+    "slug": "branding",
+    "count": 1
+  },
+  {
+    "id": 25,
+    "name": "Konsultasi",
+    "slug": "konsultasi",
+    "count": 1
+  }
+]

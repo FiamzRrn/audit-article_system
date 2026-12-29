@@ -1,0 +1,125 @@
+{
+  "id": "site-a",
+  "name": "Jurnal SEO Nusantara",
+  "url": "https://site-a.example",
+  "sourceLabel": "generator-v1",
+  "generator": "generator-v1",
+  "language": "id",
+  "timezone": "Asia/Jakarta",
+  "promptVersion": "legacy-hardcoded-v1",
+  "aiModel": "gemini-3.5-flash-lite",
+  "source": "fixture",
+  "livePages": {
+    "/konsultan-seo-jakarta-panduan-lengkap/": {
+      "file": "live/konsultan-seo-jakarta-panduan-lengkap.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/konsultan-seo-jakarta.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/konsultan-seo-jakarta-panduan-lengkap-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/tips-seo/": {
+      "file": "live/tips-seo.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/tips-seo.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/tips-seo-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/cara-meningkatkan-peringkat-website/": {
+      "file": "live/cara-meningkatkan-peringkat-website.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/peringkat-website.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/cara-meningkatkan-peringkat-website-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/jasa-seo-jakarta-profesional/": {
+      "file": "live/jasa-seo-jakarta-profesional.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/jasa-seo-jakarta-profesional.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/jasa-seo-jakarta-profesional-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/jasa-seo-jakarta-profesional-umkm/": {
+      "file": "live/jasa-seo-jakarta-profesional-umkm.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/jasa-seo-jakarta-profesional-umkm.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/jasa-seo-jakarta-profesional-umkm-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/strategi-content-marketing/": {
+      "file": "live/strategi-content-marketing.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/strategi-content-marketing.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/strategi-content-marketing-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/content-marketing-pilar.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/audit-teknis-website/": {
+      "file": "live/audit-teknis-website.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/audit-teknis-website.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/audit-teknis-website-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/audit-kecepatan-website-toko-online/": {
+      "status": 404
+    },
+    "/wp-content/uploads/2025/11/audit-kecepatan-website.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/audit-kecepatan-website-toko-online-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/": {
+      "file": "live/home.html",
+      "status": 200
+    },
+    "/tentang-kami/": {
+      "file": "live/tentang-kami.html",
+      "status": 200
+    },
+    "/kontak/": {
+      "file": "live/kontak.html",
+      "status": 200
+    }
+  }
+}

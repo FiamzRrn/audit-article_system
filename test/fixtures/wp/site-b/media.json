@@ -1,0 +1,32 @@
+[
+  {
+    "id": 601,
+    "source_url": "https://site-b.example/wp-content/uploads/2025/11/digital-marketing-agency.webp",
+    "alt_text": "Tim digital marketing agency menyusun rencana kampanye untuk UMKM",
+    "title": {
+      "rendered": "Digital Marketing Agency untuk UMKM yang Sedang Bertumbuh"
+    },
+    "media_type": "image",
+    "mime_type": "image/webp"
+  },
+  {
+    "id": 602,
+    "source_url": "https://site-b.example/wp-content/uploads/2025/11/jasa-desain-logo.webp",
+    "alt_text": "Contoh hasil jasa desain logo untuk UMKM",
+    "title": {
+      "rendered": "Jasa Desain Logo Profesional untuk UMKM"
+    },
+    "media_type": "image",
+    "mime_type": "image/webp"
+  },
+  {
+    "id": 603,
+    "source_url": "https://site-b.example/wp-content/uploads/2025/11/harga-digital-marketing.webp",
+    "alt_text": "Ilustrasi rincian harga digital marketing untuk UMKM",
+    "title": {
+      "rendered": "Harga Digital Marketing untuk UMKM: Rincian dan Tips Hemat"
+    },
+    "media_type": "image",
+    "mime_type": "image/webp"
+  }
+]

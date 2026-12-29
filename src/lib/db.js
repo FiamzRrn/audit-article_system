@@ -144,6 +144,17 @@ CREATE TABLE IF NOT EXISTS llm_usage (
   created_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS reconciliation_findings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  batch_id TEXT NOT NULL,
+  site_id TEXT NOT NULL,
+  wp_post_id INTEGER,
+  generator_article_id INTEGER,
+  kind TEXT NOT NULL,
+  detail TEXT,
+  url TEXT
+);
+
 CREATE TABLE IF NOT EXISTS audit_history (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   site_id TEXT NOT NULL,
@@ -162,6 +173,7 @@ CREATE INDEX IF NOT EXISTS idx_findings_batch ON audit_findings(batch_id, site_i
 CREATE INDEX IF NOT EXISTS idx_overlap_batch ON audit_overlap(batch_id, site_id);
 CREATE INDEX IF NOT EXISTS idx_groups_batch ON audit_groups(batch_id, group_type);
 CREATE INDEX IF NOT EXISTS idx_history_article ON audit_history(site_id, wp_post_id);
+CREATE INDEX IF NOT EXISTS idx_recon_batch ON reconciliation_findings(batch_id, site_id);
 CREATE INDEX IF NOT EXISTS idx_batches_started ON audit_batches(started_at DESC);
 `;
 

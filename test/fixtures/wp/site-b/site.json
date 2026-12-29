@@ -1,0 +1,62 @@
+{
+  "id": "site-b",
+  "name": "Bisnis Digital ID",
+  "url": "https://site-b.example",
+  "sourceLabel": "generator-v2",
+  "generator": "generator-v2",
+  "language": "id",
+  "timezone": "Asia/Jakarta",
+  "promptVersion": "v2.3.0",
+  "aiModel": "gemini-3.5-flash",
+  "source": "fixture",
+  "livePages": {
+    "/digital-marketing-agency/": {
+      "file": "live/digital-marketing-agency.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/digital-marketing-agency.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/digital-marketing-agency-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/jasa-desain-logo/": {
+      "file": "live/jasa-desain-logo.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/jasa-desain-logo.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/jasa-desain-logo-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/harga-digital-marketing-umkm/": {
+      "file": "live/harga-digital-marketing-umkm.html",
+      "status": 200
+    },
+    "/wp-content/uploads/2025/11/harga-digital-marketing.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/wp-content/uploads/2025/11/harga-digital-marketing-umkm-og.webp": {
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "/": {
+      "file": "live/home.html",
+      "status": 200
+    },
+    "/tentang-kami/": {
+      "file": "live/tentang-kami.html",
+      "status": 200
+    },
+    "/kontak/": {
+      "file": "live/kontak.html",
+      "status": 200
+    }
+  }
+}
