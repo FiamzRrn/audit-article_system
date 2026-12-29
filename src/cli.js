@@ -70,6 +70,7 @@ const USAGE = `Audit Article System — post-publish WordPress grouping & audit 
 Pemakaian:
   node src/cli.js audit [opsi]                Jalankan batch audit
   node src/cli.js report --batch <id>         Tulis ulang laporan untuk batch yang ada
+  node src/cli.js sync-db [--batch <id>]      Sinkronkan SQLite lokal ke Supabase Postgres (DATABASE_URL)
   node src/cli.js dashboard [--port 4173]     Jalankan dashboard web (dark mode)
   node src/cli.js sites                       Tampilkan situs dari config + status env (tanpa secret)
 
@@ -193,6 +194,27 @@ function cmdReport(options) {
   }
 }
 
+async function cmdSyncDb(options) {
+  const { openSupabaseDb, syncSqliteToSupabase } = require('./lib/supabaseStore');
+  const sqliteDb = openAuditDb(options.db);
+  const pgDb = openSupabaseDb();
+  try {
+    const summary = await syncSqliteToSupabase(sqliteDb, pgDb, {
+      batchId: options.batch || null,
+      ensureSchema: true,
+    });
+    process.stdout.write(maskString(
+      `Sinkronisasi ke Supabase selesai:\n`
+      + `- sites=${summary.sites}, batches=${summary.batches}, articles=${summary.articles}, findings=${summary.findings}\n`
+      + `- overlaps=${summary.overlaps}, groups=${summary.groups}, llm_usage=${summary.usage}, recon=${summary.recon}, history=${summary.history}\n`
+    ));
+    return 0;
+  } finally {
+    sqliteDb.close();
+    await pgDb.close();
+  }
+}
+
 async function cmdDashboard(options) {
   const { startDashboard } = require('./dashboard/server');
   const port = options.port ?? Number(process.env.DASHBOARD_PORT || process.env.PORT || 4173);
@@ -231,6 +253,7 @@ async function main(argv) {
   try {
     if (command === 'audit') return await cmdAudit(options);
     if (command === 'report') return cmdReport(options);
+    if (command === 'sync-db') return await cmdSyncDb(options);
     if (command === 'dashboard') return await cmdDashboard(options);
     if (command === 'sites') return cmdSites(options);
     process.stderr.write(`Perintah tidak dikenal: ${command}\n\n${USAGE}`);

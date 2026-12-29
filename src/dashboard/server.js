@@ -86,22 +86,24 @@ function createDashboardApp({ db, config = {} } = {}) {
   const uiDir = path.join(__dirname, 'ui');
   app.use(express.static(uiDir, { index: 'index.html', etag: true, maxAge: 0 }));
 
+  const wrapAsync = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
   app.get('/api/health', (req, res) => {
-    res.json({ ok: true, time: new Date().toISOString(), app: 'audit-article-system' });
+    res.json({ ok: true, time: new Date().toISOString(), app: 'audit-article-system', db: db.kind || 'sqlite' });
   });
 
-  app.get('/api/sites', (req, res) => {
-    const rows = db.all('SELECT * FROM sites ORDER BY created_at ASC, id ASC');
+  app.get('/api/sites', wrapAsync(async (req, res) => {
+    const rows = await db.all('SELECT * FROM sites ORDER BY created_at ASC, id ASC');
     res.json({
       sites: rows.map((r) => ({
         id: r.id, name: r.name, url: r.url, sourceLabel: r.source_label, language: r.language,
         enabled: Boolean(r.enabled), lastStatus: r.last_status || null, lastCheckedAt: r.last_checked_at || null,
       })),
     });
-  });
+  }));
 
-  app.get('/api/batches', (req, res) => {
-    const rows = db.all('SELECT * FROM audit_batches ORDER BY started_at DESC, batch_id DESC LIMIT 100');
+  app.get('/api/batches', wrapAsync(async (req, res) => {
+    const rows = await db.all('SELECT * FROM audit_batches ORDER BY started_at DESC, batch_id DESC LIMIT 100');
     res.json({
       batches: rows.map((r) => {
         const b = mapBatch(r);
@@ -113,10 +115,10 @@ function createDashboardApp({ db, config = {} } = {}) {
         };
       }),
     });
-  });
+  }));
 
-  function getBatchOr404(req, res) {
-    const row = db.get('SELECT * FROM audit_batches WHERE batch_id = ?', [req.params.id]);
+  async function getBatchOr404(req, res) {
+    const row = await db.get('SELECT * FROM audit_batches WHERE batch_id = ?', [req.params.id]);
     if (!row) {
       res.status(404).json({ error: `Batch '${req.params.id}' tidak ditemukan` });
       return null;
@@ -124,19 +126,26 @@ function createDashboardApp({ db, config = {} } = {}) {
     return mapBatch(row);
   }
 
-  app.get('/api/batches/:id/summary', (req, res) => {
-    const batch = getBatchOr404(req, res);
+  app.get('/api/batches/:id/summary', wrapAsync(async (req, res) => {
+    const batch = await getBatchOr404(req, res);
     if (!batch) return;
-    const rows = db.all(
+    const rows = await db.all(
       `SELECT site_id, wp_post_id, title, url, total_score, action_bucket, priority, intent, cluster_id, cluster_label,
               cohort_week, cohort_month, word_count, overlap_max, canonical_target, llm_status, performance_status,
               scores_json, top_issues_json, source_label, layer3_json
          FROM audited_articles WHERE batch_id = ?`, [batch.batchId]
     );
-    const overlaps = db.all('SELECT * FROM audit_overlap WHERE batch_id = ? ORDER BY overall DESC', [batch.batchId]);
-    const recon = db.all('SELECT * FROM reconciliation_findings WHERE batch_id = ? ORDER BY id ASC', [batch.batchId]);
-    const taxFlags = db.all("SELECT * FROM audit_groups WHERE batch_id = ? AND group_type = 'taxonomy_flag' ORDER BY site_id, group_key", [batch.batchId]);
-    const usage = db.all('SELECT model, prompt_version, status, COUNT(*) AS n, SUM(prompt_tokens) AS pin, SUM(output_tokens) AS pout, SUM(estimated_cost_usd) AS cost FROM llm_usage WHERE batch_id = ? GROUP BY model, prompt_version, status', [batch.batchId]);
+    const overlaps = await db.all('SELECT * FROM audit_overlap WHERE batch_id = ? ORDER BY overall DESC', [batch.batchId]);
+    const recon = await db.all('SELECT * FROM reconciliation_findings WHERE batch_id = ? ORDER BY id ASC', [batch.batchId]);
+    const taxFlags = await db.all("SELECT * FROM audit_groups WHERE batch_id = ? AND group_type = 'taxonomy_flag' ORDER BY site_id, group_key", [batch.batchId]);
+    const usageRaw = await db.all('SELECT model, prompt_version, status, COUNT(*) AS n, SUM(prompt_tokens) AS pin, SUM(output_tokens) AS pout, SUM(estimated_cost_usd) AS cost FROM llm_usage WHERE batch_id = ? GROUP BY model, prompt_version, status', [batch.batchId]);
+    const usage = usageRaw.map((u) => ({
+      ...u,
+      n: Number(u.n || 0),
+      pin: Number(u.pin || 0),
+      pout: Number(u.pout || 0),
+      cost: Number(u.cost || 0),
+    }));
 
     const byKey = (fn) => {
       const map = new Map();
@@ -224,15 +233,15 @@ function createDashboardApp({ db, config = {} } = {}) {
       reconciliation: recon,
       taxonomyFlags: taxFlags.map((t) => ({ siteId: t.site_id, key: t.group_key, kind: t.group_label, count: t.count, ...(parseJson(t.meta_json, {})) })),
     });
-  });
+  }));
 
   function unionLimit(batch, cfgValue, fallback) {
     const n = Number(batch?.options?.topPriorities ?? cfgValue ?? fallback);
     return Number.isFinite(n) && n > 0 ? n : fallback;
   }
 
-  app.get('/api/batches/:id/articles', (req, res) => {
-    const batch = getBatchOr404(req, res);
+  app.get('/api/batches/:id/articles', wrapAsync(async (req, res) => {
+    const batch = await getBatchOr404(req, res);
     if (!batch) return;
     const q = req.query || {};
     const where = ['batch_id = ?'];
@@ -257,8 +266,8 @@ function createDashboardApp({ db, config = {} } = {}) {
       where.push('total_score <= ?'); params.push(Number(q.maxScore));
     }
     if (q.search) {
-      const s = `%${String(q.search).trim()}%`;
-      where.push('(title LIKE ? OR url LIKE ? OR keyword LIKE ? OR slug LIKE ? OR CAST(wp_post_id AS TEXT) = ?)');
+      const s = `%${String(q.search).trim().toLowerCase()}%`;
+      where.push('(LOWER(title) LIKE ? OR LOWER(url) LIKE ? OR LOWER(keyword) LIKE ? OR LOWER(slug) LIKE ? OR CAST(wp_post_id AS TEXT) = ?)');
       params.push(s, s, s, s, String(q.search).trim());
     }
     const sortMap = {
@@ -267,23 +276,23 @@ function createDashboardApp({ db, config = {} } = {}) {
       priority: "CASE priority WHEN 'P0' THEN 0 WHEN 'P1' THEN 1 WHEN 'P2' THEN 2 WHEN 'P3' THEN 3 ELSE 9 END ASC, total_score ASC",
       published_desc: 'published_at DESC',
       published_asc: 'published_at ASC',
-      title: 'title COLLATE NOCASE ASC',
+      title: 'LOWER(title) ASC',
       overlap_desc: 'overlap_max DESC',
     };
     const orderBy = sortMap[q.sort] || sortMap.priority;
     const limit = Math.min(500, Math.max(1, Number.parseInt(q.limit, 10) || 100));
     const offset = Math.max(0, Number.parseInt(q.offset, 10) || 0);
     const whereSql = where.join(' AND ');
-    const total = db.get(`SELECT COUNT(*) AS n FROM audited_articles WHERE ${whereSql}`, params)?.n || 0;
-    const rows = db.all(`SELECT * FROM audited_articles WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`, [...params, limit, offset]);
+    const total = Number((await db.get(`SELECT COUNT(*) AS n FROM audited_articles WHERE ${whereSql}`, params))?.n || 0);
+    const rows = await db.all(`SELECT * FROM audited_articles WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`, [...params, limit, offset]);
     res.json({ batchId: batch.batchId, total, limit, offset, articles: rows.map(mapArticleSummary) });
-  });
+  }));
 
-  app.get('/api/batches/:id/articles/:siteId/:wpPostId', (req, res) => {
-    const batch = getBatchOr404(req, res);
+  app.get('/api/batches/:id/articles/:siteId/:wpPostId', wrapAsync(async (req, res) => {
+    const batch = await getBatchOr404(req, res);
     if (!batch) return;
     const wpPostId = Number(req.params.wpPostId);
-    const row = db.get('SELECT * FROM audited_articles WHERE batch_id = ? AND site_id = ? AND wp_post_id = ?', [batch.batchId, req.params.siteId, wpPostId]);
+    const row = await db.get('SELECT * FROM audited_articles WHERE batch_id = ? AND site_id = ? AND wp_post_id = ?', [batch.batchId, req.params.siteId, wpPostId]);
     if (!row) {
       res.status(404).json({ error: 'Artikel tidak ditemukan di batch ini' });
       return;
@@ -292,7 +301,7 @@ function createDashboardApp({ db, config = {} } = {}) {
     const layer2 = parseJson(row.layer2_json, null);
     const layer3 = parseJson(row.layer3_json, {});
     const scores = parseJson(row.scores_json, {});
-    const overlapRows = db.all(
+    const overlapRows = await db.all(
       `SELECT o.*, a.title AS title_a, b.title AS title_b, a.action_bucket AS bucket_a, b.action_bucket AS bucket_b, a.total_score AS score_a, b.total_score AS score_b
          FROM audit_overlap o
          LEFT JOIN audited_articles a ON a.batch_id = o.batch_id AND a.site_id = o.site_id AND a.wp_post_id = o.wp_post_id_a
@@ -301,7 +310,7 @@ function createDashboardApp({ db, config = {} } = {}) {
         ORDER BY o.overall DESC`,
       [batch.batchId, req.params.siteId, wpPostId, wpPostId]
     );
-    const history = db.all(
+    const history = await db.all(
       `SELECT h.batch_id, h.total_score, h.action_bucket, h.content_hash, h.audited_at, b.status AS batch_status
          FROM audit_history h LEFT JOIN audit_batches b ON b.batch_id = h.batch_id
         WHERE h.site_id = ? AND h.wp_post_id = ? ORDER BY h.audited_at DESC, h.id DESC LIMIT 12`,
@@ -338,12 +347,12 @@ function createDashboardApp({ db, config = {} } = {}) {
         contentHash: h.content_hash, auditedAt: h.audited_at, batchStatus: h.batch_status,
       })),
     });
-  });
+  }));
 
-  app.get('/api/batches/:id/overlaps', (req, res) => {
-    const batch = getBatchOr404(req, res);
+  app.get('/api/batches/:id/overlaps', wrapAsync(async (req, res) => {
+    const batch = await getBatchOr404(req, res);
     if (!batch) return;
-    const rows = db.all(
+    const rows = await db.all(
       `SELECT o.*, a.title AS title_a, b.title AS title_b, a.action_bucket AS bucket_a, b.action_bucket AS bucket_b,
               a.total_score AS score_a, b.total_score AS score_b, a.cluster_label AS cluster_a, b.cluster_label AS cluster_b
          FROM audit_overlap o
@@ -353,13 +362,13 @@ function createDashboardApp({ db, config = {} } = {}) {
       [batch.batchId]
     );
     res.json({ overlaps: rows });
-  });
+  }));
 
-  app.get('/api/batches/:id/reconciliation', (req, res) => {
-    const batch = getBatchOr404(req, res);
+  app.get('/api/batches/:id/reconciliation', wrapAsync(async (req, res) => {
+    const batch = await getBatchOr404(req, res);
     if (!batch) return;
-    res.json({ findings: db.all('SELECT * FROM reconciliation_findings WHERE batch_id = ? ORDER BY site_id, kind, id', [batch.batchId]) });
-  });
+    res.json({ findings: await db.all('SELECT * FROM reconciliation_findings WHERE batch_id = ? ORDER BY site_id, kind, id', [batch.batchId]) });
+  }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint tidak ditemukan' }));
 

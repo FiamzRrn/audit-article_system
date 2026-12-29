@@ -118,7 +118,26 @@ node --test "test/*.test.js"
 
 ---
 
-## 6. Jadwal Rutin Bulanan / Mingguan
+## 6. Deploy Dashboard ke Vercel + Supabase (Postgres)
+
+Dashboard sudah mendukung **Supabase Postgres** secara otomatis saat `DATABASE_URL` diisi (termasuk di Vercel serverless via [api/index.js](api/index.js) & [vercel.json](vercel.json)).
+
+1. **Buat tabel di Supabase**: jalankan [supabase/migrations/001_audit_schema.sql](supabase/migrations/001_audit_schema.sql) di Supabase SQL Editor (atau biarkan perintah `sync-db` membuatnya otomatis).
+2. **Set Environment Variables di Vercel Project Settings**:
+   - `DATABASE_URL` — connection string Supabase Postgres (disarankan pakai Session/Transaction Pooler untuk serverless).
+   - `DATABASE_SSL` — `true` (default).
+   - Pastikan **Node.js Version = `22.x`**.
+3. **Sinkronkan hasil batch dari lokal ke Supabase**:
+   ```bash
+   node src/cli.js sync-db
+   # atau hanya satu batch tertentu:
+   node src/cli.js sync-db --batch <batch_id>
+   ```
+   Perintah ini idempotent ( aman dijalankan ulang setelah batch baru).
+
+---
+
+## 7. Jadwal Rutin Bulanan / Mingguan
 
 ### Linux / macOS (`cron`)
 Jalankan setiap tanggal 1 pukul 03:00 WIB (sesuaikan timezone server):
