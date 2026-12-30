@@ -106,6 +106,26 @@
     return `<span class="badge ${bucketClass(bucket)}" title="${esc(bucket)}">${esc(BUCKET_SHORT[bucket] || bucket)}</span>`;
   }
 
+  // Kelompok status index GSC (lihat src/performance/indexStatus.js)
+  const GSC_GROUPS = ['indexed_top', 'indexed_bottom', 'not_indexed', 'unknown'];
+  const GSC_CLASS = { indexed_top: 'healthy', indexed_bottom: 'optimize', not_indexed: 'critical', unknown: 'neutral' };
+  const GSC_SHORT = {
+    indexed_top: 'Terindex · Atas',
+    indexed_bottom: 'Terindex · Bawah',
+    not_indexed: 'Tidak terindex',
+    unknown: 'Belum diketahui',
+  };
+  const GSC_COLORS = { indexed_top: '#34d399', indexed_bottom: '#38bdf8', not_indexed: '#f87171', unknown: '#64748b' };
+
+  function gscClass(group) { return GSC_CLASS[group] || 'neutral'; }
+
+  function gscBadge(group, label) {
+    const g = GSC_CLASS[group] ? group : 'unknown';
+    return `<span class="badge ${GSC_CLASS[g]}" title="${esc(label || GSC_SHORT[g])}">${esc(GSC_SHORT[g])}</span>`;
+  }
+
+  function gscLabel(group) { return GSC_SHORT[group] || GSC_SHORT.unknown; }
+
   function priorityBadge(p) {
     if (!p) return '<span class="muted">-</span>';
     const cls = /^P[0-3]$/.test(p) ? p.toLowerCase() : 'neutral';
@@ -186,8 +206,10 @@
 
   window.AuditUI = {
     BUCKETS, BUCKET_SHORT, BUCKET_COLORS, AREAS, AREA_LABELS,
+    GSC_GROUPS, GSC_COLORS, GSC_SHORT,
     esc, toNum, fmtScore, fmtAreaScore, fmtNum, fmtPct, fmtUsd, fmtDate, fmtDateShort,
     bucketClass, bucketBadge, bucketBadgeShort, priorityBadge, severityBadge,
+    gscClass, gscBadge, gscLabel,
     scoreClass, scoreChip, scoreColor, areaBars, barRow, loadingState, emptyState, errorState,
     debounce, truncate,
   };

@@ -35,6 +35,39 @@ module.exports = {
     { id: 17, name: 'Kecepatan Website', slug: 'kecepatan-website', count: 1 },
     { id: 18, name: 'Digital Marketing', slug: 'digital-marketing', count: 1 },
   ],
+  // Data GSC fixture per post id (pengganti URL Inspection + Search Analytics API).
+  // 101 & 104 terindex atas; 103 & 105 terindex bawah; 107 terindex tanpa impresi;
+  // 102 & 108 tidak terindex; 106 sengaja tidak punya data -> belum diketahui.
+  gsc: {
+    101: {
+      inspect: { verdict: 'PASS', coverageState: 'Submitted and indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-20T03:00:00Z' },
+      search: { clicks: 96, impressions: 1500, ctr: 0.064, position: 3.2 },
+    },
+    102: {
+      inspect: { verdict: 'FAIL', coverageState: 'Crawled - currently not indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-18T03:00:00Z' },
+      search: { clicks: 0, impressions: 0, ctr: 0, position: 0 },
+    },
+    103: {
+      inspect: { verdict: 'PASS', coverageState: 'Submitted and indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-21T03:00:00Z' },
+      search: { clicks: 3, impressions: 240, ctr: 0.0125, position: 18.4 },
+    },
+    104: {
+      inspect: { verdict: 'PASS', coverageState: 'Submitted and indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-22T03:00:00Z' },
+      search: { clicks: 35, impressions: 820, ctr: 0.0427, position: 6.1 },
+    },
+    105: {
+      inspect: { verdict: 'PASS', coverageState: 'Submitted and indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-22T03:00:00Z' },
+      search: { clicks: 1, impressions: 110, ctr: 0.0091, position: 24.7 },
+    },
+    107: {
+      inspect: { verdict: 'PASS', coverageState: 'Submitted and indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-19T03:00:00Z' },
+      search: { clicks: 0, impressions: 0, ctr: 0, position: 0 },
+    },
+    108: {
+      inspect: { verdict: 'FAIL', coverageState: 'Not found (404)', indexingState: 'INDEXING_ALLOWED', pageFetchState: 'NOT_FOUND', lastCrawlTime: '2026-12-17T03:00:00Z' },
+      search: { clicks: 0, impressions: 0, ctr: 0, position: 0 },
+    },
+  },
   ghostRows: [
     {
       id: 9001,

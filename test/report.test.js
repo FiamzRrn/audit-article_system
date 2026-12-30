@@ -79,6 +79,10 @@ test('writeReports dipanggil runAudit: 4 file laporan dibuat di <reportsDir>/<ba
       'CRITICAL FIX': 3, 'MERGE / CONSOLIDATE': 1, 'PRUNE / NOINDEX / REDIRECT': 2, 'OPTIMIZE / UPDATE': 3, 'HEALTHY / KEEP': 2,
     },
     avgScore: 83,
+    gsc: {
+      groups: { indexed_top: 0, indexed_bottom: 0, not_indexed: 0, unknown: 11 },
+      regenerate: { total: 0, notIndexed: 0, bottom: 0 },
+    },
   });
 });
 
@@ -181,21 +185,25 @@ test('articles_audit.json: struktur atas, totals, weights, overlaps, rekonsilias
   assert.equal(a107.actionBucket, 'CRITICAL FIX');
 });
 
-test('articles_audit.csv: BOM, header 32 kolom, 12 baris (11 artikel), nilai dan kutipan benar', () => {
+test('articles_audit.csv: BOM, header 40 kolom, 12 baris (11 artikel), nilai dan kutipan benar', () => {
   assert.equal(csvText.charCodeAt(0), 0xFEFF, 'BOM UTF-8 agar Excel membaca benar');
   assert.ok(csvText.endsWith('\r\n'));
   const records = parseCsv(csvText);
   assert.equal(records.length, 12);
   const header = records[0];
-  assert.equal(header.length, 32);
+  assert.equal(header.length, 40);
   assert.equal(header[0], 'batch_id');
   assert.deepEqual(header.slice(12, 22), [
     'word_count', 'total_score', 'technical_score', 'onpage_score', 'content_score', 'geo_score', 'cluster_score',
     'action_bucket', 'priority', 'effort',
   ]);
-  assert.equal(header[31], 'top_recommendations');
+  assert.deepEqual(header.slice(29, 39), [
+    'gsc_group', 'gsc_group_label', 'index_status', 'gsc_position', 'gsc_clicks', 'gsc_impressions',
+    'regenerate', 'regenerate_reason', 'reconciliation_status', 'top_issues',
+  ]);
+  assert.equal(header[39], 'top_recommendations');
   for (const [i, row] of records.entries()) {
-    assert.equal(row.length, 32, `baris ${i} harus 32 kolom`);
+    assert.equal(row.length, 40, `baris ${i} harus 40 kolom`);
   }
   const byId = new Map(records.slice(1).map((r) => [Number(r[2]), Object.fromEntries(header.map((h, i) => [h, r[i]]))]));
   assert.equal(byId.size, 11);
@@ -212,6 +220,14 @@ test('articles_audit.csv: BOM, header 32 kolom, 12 baris (11 artikel), nilai dan
   assert.equal(r101.canonical_target, '');
   assert.equal(r101.llm_status, 'skipped');
   assert.equal(r101.performance_status, 'skipped');
+  assert.equal(r101.gsc_group, 'unknown');
+  assert.equal(r101.gsc_group_label, 'Belum diketahui (GSC belum tersambung)');
+  assert.equal(r101.index_status, 'unknown');
+  assert.equal(r101.gsc_position, '');
+  assert.equal(r101.gsc_clicks, '');
+  assert.equal(r101.gsc_impressions, '');
+  assert.equal(r101.regenerate, 'false');
+  assert.equal(r101.regenerate_reason, '');
   assert.equal(r101.reconciliation_status, 'matched');
   assert.equal(r101.word_count, '700');
 
@@ -265,7 +281,7 @@ test('buildCsv: escape koma, kutip ganda, baris baru, dan pipe di dalam field', 
   assert.equal(csv.charCodeAt(0), 0xFEFF);
   const records = parseCsv(csv);
   assert.equal(records.length, 2);
-  assert.equal(records[1].length, 32);
+  assert.equal(records[1].length, 40);
   const row = Object.fromEntries(records[0].map((h, i) => [h, records[1][i]]));
   assert.equal(row.batch_id, 'b,1');
   assert.equal(row.site_id, 'site-"x"');

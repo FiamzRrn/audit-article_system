@@ -76,6 +76,9 @@ CREATE TABLE IF NOT EXISTS audited_articles (
   recommendations_json TEXT,
   llm_status TEXT,
   performance_status TEXT,
+  gsc_group TEXT,
+  index_status TEXT,
+  regenerate INTEGER DEFAULT 0,
   created_at TEXT NOT NULL,
   UNIQUE(batch_id, site_id, wp_post_id)
 );

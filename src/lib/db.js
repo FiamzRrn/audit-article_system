@@ -81,6 +81,9 @@ CREATE TABLE IF NOT EXISTS audited_articles (
   recommendations_json TEXT,
   llm_status TEXT,
   performance_status TEXT,
+  gsc_group TEXT,
+  index_status TEXT,
+  regenerate INTEGER DEFAULT 0,
   created_at TEXT NOT NULL,
   UNIQUE(batch_id, site_id, wp_post_id)
 );
@@ -177,6 +180,19 @@ CREATE INDEX IF NOT EXISTS idx_recon_batch ON reconciliation_findings(batch_id, 
 CREATE INDEX IF NOT EXISTS idx_batches_started ON audit_batches(started_at DESC);
 `;
 
+// Migrasi ringan untuk database SQLite lama: tambahkan kolom GSC yang belum ada.
+function migrateSchema(sqlite) {
+  const existing = new Set(sqlite.prepare('PRAGMA table_info(audited_articles)').all().map((r) => r.name));
+  const additions = [
+    ['gsc_group', 'TEXT'],
+    ['index_status', 'TEXT'],
+    ['regenerate', 'INTEGER DEFAULT 0'],
+  ];
+  for (const [name, type] of additions) {
+    if (!existing.has(name)) sqlite.exec(`ALTER TABLE audited_articles ADD COLUMN ${name} ${type};`);
+  }
+}
+
 function resolveDbPath(dbPath) {
   const raw = dbPath || process.env.AUDIT_DB_PATH || path.join(PROJECT_ROOT, 'data', 'audit.db');
   if (raw === ':memory:') return ':memory:';
@@ -195,6 +211,7 @@ function openAuditDb(dbPath) {
   sqlite.exec('PRAGMA foreign_keys = ON;');
   sqlite.exec('PRAGMA busy_timeout = 5000;');
   sqlite.exec(SCHEMA_SQL);
+  migrateSchema(sqlite);
 
   function params(list) {
     return (list || []).map((v) => toDbValue(v));

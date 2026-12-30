@@ -46,6 +46,8 @@ class FixtureSource {
     this.categories = readJson(path.join(this.dir, 'categories.json'), []);
     this.tags = readJson(path.join(this.dir, 'tags.json'), []);
     this.media = readJson(path.join(this.dir, 'media.json'), []);
+    // Data GSC palsu opsional untuk demo pengelompokan status index tanpa kredensial Google.
+    this.performance = readJson(path.join(this.dir, 'performance.json'), null);
     this.terms = { categories: this.categories, tags: this.tags, media: this.media };
   }
 

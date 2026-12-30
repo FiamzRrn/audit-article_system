@@ -7,6 +7,7 @@ const { safeJsonParse, round, todayInTz, addDays } = require('../lib/util');
 
 const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
 const API_BASE = 'https://www.googleapis.com/webmasters/v3';
+const INSPECT_API_BASE = 'https://searchconsole.googleapis.com/v1';
 
 // Adapter Google Search Console (read-only). Status: not_connected | ok | error.
 class GscAdapter {
@@ -32,6 +33,7 @@ class GscAdapter {
       this.status = 'ok';
     }
     this.cache = new Map();
+    this._inspectCache = new Map();
   }
 
   async _ensureToken() {
@@ -50,7 +52,7 @@ class GscAdapter {
   }
 
   async fetchForUrl(url) {
-    if (this.status === 'not_connected') return { status: 'not_connected', error: this.reason };
+    if (this.status === 'not_connected' || this.status === 'error') return { status: this.status, error: this.reason };
     if (this.cache.has(url)) return this.cache.get(url);
     const tokenRes = await this._ensureToken();
     if (!tokenRes.ok) return { status: 'error', error: tokenRes.error };
@@ -94,6 +96,55 @@ class GscAdapter {
       };
     }
     this.cache.set(url, out);
+    return out;
+  }
+
+  // URL Inspection API (read-only): status index Google untuk satu URL.
+  // Return { status: 'ok', data: { verdict, coverageState, ... } } | { status: 'error'|'not_connected', error }.
+  async inspectUrl(url) {
+    if (this.status === 'not_connected' || this.status === 'error') return { status: this.status, error: this.reason };
+    if (this._inspectCache.has(url)) return this._inspectCache.get(url);
+    const tokenRes = await this._ensureToken();
+    if (!tokenRes.ok) return { status: 'error', error: tokenRes.error };
+
+    const endpoint = `${INSPECT_API_BASE}/urlInspection/index:inspect`;
+    const body = { inspectionUrl: url, siteUrl: this.siteUrl, languageCode: 'id' };
+    const res = await httpRequest(endpoint, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenRes.token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+      timeoutMs: 15000,
+      retries: 2,
+      retryBaseMs: 800,
+      fetchImpl: this.fetchImpl || undefined,
+    });
+    const data = safeJsonParse(res.body, null);
+    let out;
+    if (!res.ok) {
+      out = { status: 'error', error: maskString(`GSC inspect HTTP ${res.status}: ${data?.error?.message || res.error || ''}`) };
+    } else if (!data || !data.inspectionResult) {
+      out = { status: 'error', error: 'Respons URL Inspection GSC tidak berisi inspectionResult' };
+    } else {
+      const r = data.inspectionResult;
+      const idx = r.indexStatusResult || {};
+      out = {
+        status: 'ok',
+        data: {
+          verdict: idx.verdict || '',
+          coverageState: idx.coverageState || '',
+          indexingState: idx.indexingState || '',
+          robotsTxtState: idx.robotsTxtState || '',
+          pageFetchState: idx.pageFetchState || '',
+          lastCrawlTime: idx.lastCrawlTime || null,
+          googleCanonical: idx.googleCanonical || null,
+          userCanonical: idx.userCanonical || null,
+          crawledAs: idx.crawledAs || null,
+          sitemap: Array.isArray(idx.sitemap) ? idx.sitemap : [],
+          inspectionResultLink: r.inspectionResultLink || null,
+        },
+      };
+    }
+    this._inspectCache.set(url, out);
     return out;
   }
 }

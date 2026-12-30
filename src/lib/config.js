@@ -121,10 +121,11 @@ function resolveSite(def, { env = process.env } = {}) {
 
   const gscSiteUrl = def.gscSiteUrl !== undefined && def.gscSiteUrl !== ''
     ? String(def.gscSiteUrl)
-    : envValue(env, def.gscSiteUrlEnv || '');
+    : envValue(env, def.gscSiteUrlEnv || 'GSC_SITE_URL');
   const ga4PropertyId = def.ga4PropertyId !== undefined && def.ga4PropertyId !== ''
     ? String(def.ga4PropertyId)
     : envValue(env, def.ga4PropertyIdEnv || '');
+  // Database generator read-only. Catatan: DATABASE_URL dipakai untuk Supabase dashboard/sync-db, BUKAN generator.
   const generatorDbUrl = def.generatorDbUrl !== undefined && def.generatorDbUrl !== ''
     ? String(def.generatorDbUrl)
     : envValue(env, def.generatorDbEnv || 'GENERATOR_DATABASE_URL');

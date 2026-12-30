@@ -6,6 +6,7 @@ const { clusterArticles } = require('./cluster');
 const { computeOverlaps } = require('./overlap');
 const { analyzeTaxonomy, isDefaultCategory, defaultCategorySet } = require('./taxonomy');
 const { round } = require('../lib/util');
+const { gscGroupLabel } = require('../performance/indexStatus');
 
 // Orkestrasi pengelompokan satu situs:
 // cohort (minggu/bulan) -> intent -> klaster topik -> overlap/kanibal -> taksonomi.
@@ -77,7 +78,7 @@ function groupSiteArticles(articles = [], { config = {} } = {}) {
 
 // Bangun baris audit_groups (agregat untuk dashboard & laporan).
 // results: [{ wpPostId, totalScore, bucket, priority, intent, cohortWeek, cohortMonth, clusterId, clusterLabel, categories, generator }]
-function buildGroupRows(results = [], { siteId = null, taxonomyFlags = null } = {}) {
+function buildGroupRows(results = [], { siteId = null, taxonomyFlags = null, topPositionMax = 10 } = {}) {
   const rows = [];
   const defs = [
     ['bucket', (r) => r.bucket || r.actionBucket || 'UNKNOWN', (k) => k],
@@ -88,6 +89,14 @@ function buildGroupRows(results = [], { siteId = null, taxonomyFlags = null } = 
     ['cluster', (r) => r.clusterId || 'unknown', (k, list) => list[0].clusterLabel || k],
     ['category', (r) => primaryCatName(r.categories) || '(tanpa kategori)', (k) => k],
   ];
+  // Kelompok status index GSC hanya dibuat bila data GSC tersedia pada hasil.
+  if (results.some((r) => r.gscGroup)) {
+    defs.push([
+      'gsc_group',
+      (r) => r.gscGroup || 'unknown',
+      (k, list) => list[0].gscGroupLabel || gscGroupLabel(k, topPositionMax),
+    ]);
+  }
   for (const [groupType, keyFn, labelFn] of defs) {
     const map = new Map();
     for (const r of results) {
@@ -104,6 +113,10 @@ function buildGroupRows(results = [], { siteId = null, taxonomyFlags = null } = 
       }
       if (groupType === 'cluster') {
         meta.wpPostIds = list.map((r) => r.wpPostId);
+      }
+      if (groupType === 'gsc_group') {
+        meta.wpPostIds = list.map((r) => r.wpPostId);
+        meta.regenerateCount = list.filter((r) => r.regenerate).length;
       }
       rows.push({
         groupType, groupKey: String(key), groupLabel: labelFn(key, list), siteId, count: list.length, avgScore, meta,

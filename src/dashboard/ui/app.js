@@ -47,7 +47,7 @@
     len: 0,
   };
 
-  const FILTER_KEYS = ['site', 'bucket', 'priority', 'intent', 'cluster', 'cohortWeek', 'cohortMonth', 'minScore', 'maxScore', 'search', 'sort', 'limit'];
+  const FILTER_KEYS = ['site', 'bucket', 'gscGroup', 'regenerate', 'priority', 'intent', 'cluster', 'cohortWeek', 'cohortMonth', 'minScore', 'maxScore', 'search', 'sort', 'limit'];
 
   // ---------------------------------------------------------------- helpers
   function setConn(kind, text) {
@@ -257,6 +257,7 @@
     const groups = s.groups || {};
     const cur = state.filters || {};
     fillSelect('#f-site', (s.totals.sites || []).map((x) => ({ value: x.siteId, label: `${x.siteId} (${x.count})` })), 'Semua situs', cur.site);
+    fillSelect('#f-gscGroup', (groups.gscGroup || []).map((g) => ({ value: g.key, label: `${g.label || U.gscLabel(g.key)} (${g.count})` })), 'Semua status GSC', cur.gscGroup);
     fillSelect('#f-intent', (groups.intent || []).map((g) => ({ value: g.key, label: `${g.key} (${g.count})` })), 'Semua intent', cur.intent);
     fillSelect('#f-cluster', (groups.cluster || []).map((g) => ({ value: g.key, label: `${g.label || g.key} (${g.count})` })), 'Semua klaster', cur.cluster);
     fillSelect('#f-cohortWeek', (groups.cohortWeek || []).map((g) => ({ value: g.key, label: `${g.key} (${g.count})` })), 'Semua', cur.cohortWeek);

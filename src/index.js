@@ -24,9 +24,10 @@ const { computeWindow, ingestSite } = require('./ingestion/ingest');
 const { WordPressClient } = require('./ingestion/wordpressClient');
 const { FixtureSource } = require('./ingestion/fixtureSource');
 const { writeReports } = require('./reporting/report');
+const performance = require('./performance');
 
 module.exports = {
   config, db, logger, util, validate, html, text, http, concurrency,
   runAudit, runLayer1, scoring, runLayer2, GeminiClient, schema, grouping,
-  computeWindow, ingestSite, WordPressClient, FixtureSource, writeReports,
+  computeWindow, ingestSite, WordPressClient, FixtureSource, writeReports, performance,
 };

@@ -5,6 +5,9 @@ const path = require('path');
 const { openAuditDb } = require('../lib/db');
 const { loadConfig } = require('../lib/config');
 const { safeJsonParse, round } = require('../lib/util');
+const {
+  GSC_GROUPS, GSC_GROUP_ORDER, gscGroupLabel, summarizeGscGroups,
+} = require('../performance/indexStatus');
 
 const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3, '-': 9 };
 const BUCKETS = [
@@ -40,10 +43,33 @@ function mapBatch(row) {
   };
 }
 
+function gscOfRow(row, layer3) {
+  const gsc = layer3?.gsc || layer3?.performance?.index || null;
+  const gscGroup = row.gsc_group || gsc?.gscGroup || GSC_GROUPS.UNKNOWN;
+  return {
+    gsc,
+    gscGroup,
+    gscGroupLabel: gsc?.gscGroupLabel || gscGroupLabel(gscGroup),
+    indexStatus: row.index_status || gsc?.indexStatus || 'unknown',
+    indexStatusInferred: Boolean(gsc?.indexStatusInferred),
+    gscPosition: gsc?.position ?? null,
+    gscClicks: gsc?.clicks ?? null,
+    gscImpressions: gsc?.impressions ?? null,
+    gscCtr: gsc?.ctr ?? null,
+    regenerate: row.regenerate !== undefined && row.regenerate !== null ? Boolean(Number(row.regenerate)) : Boolean(gsc?.regenerate),
+    regenerateRank: gsc?.regenerateRank ?? null,
+    regenerateReason: gsc?.regenerateReason || '',
+    coverageState: gsc?.coverageState || '',
+    verdict: gsc?.verdict || null,
+    lastCrawlTime: gsc?.lastCrawlTime || null,
+  };
+}
+
 function mapArticleSummary(row) {
   const scores = parseJson(row.scores_json, {});
   const layer3 = parseJson(row.layer3_json, {});
   const topIssues = parseJson(row.top_issues_json, []);
+  const g = gscOfRow(row, layer3);
   return {
     wpPostId: row.wp_post_id,
     siteId: row.site_id,
@@ -74,6 +100,19 @@ function mapArticleSummary(row) {
     categories: parseJson(row.categories_json, []),
     topIssue: topIssues[0]?.message || '',
     sourceLabel: row.source_label,
+    gscGroup: g.gscGroup,
+    gscGroupLabel: g.gscGroupLabel,
+    indexStatus: g.indexStatus,
+    indexStatusInferred: g.indexStatusInferred,
+    gscPosition: g.gscPosition,
+    gscClicks: g.gscClicks,
+    gscImpressions: g.gscImpressions,
+    gscCtr: g.gscCtr,
+    regenerate: g.regenerate,
+    regenerateRank: g.regenerateRank,
+    regenerateReason: g.regenerateReason,
+    coverageState: g.coverageState,
+    verdict: g.verdict,
   };
 }
 
@@ -132,6 +171,7 @@ function createDashboardApp({ db, config = {} } = {}) {
     const rows = await db.all(
       `SELECT site_id, wp_post_id, title, url, total_score, action_bucket, priority, intent, cluster_id, cluster_label,
               cohort_week, cohort_month, word_count, overlap_max, canonical_target, llm_status, performance_status,
+              gsc_group, index_status, regenerate,
               scores_json, top_issues_json, source_label, layer3_json
          FROM audited_articles WHERE batch_id = ?`, [batch.batchId]
     );
@@ -175,6 +215,19 @@ function createDashboardApp({ db, config = {} } = {}) {
       if (!sites.has(r.site_id)) sites.set(r.site_id, []);
       sites.get(r.site_id).push(r);
     }
+    // Kelompok status index GSC (terindex atas / bawah / tidak terindex / belum diketahui)
+    const gscInfo = rows.map((r) => gscOfRow(r, parseJson(r.layer3_json, {})));
+    const gscSummary = summarizeGscGroups(gscInfo);
+    const topPositionMax = Number(config.performance?.topPositionMax ?? 10);
+    const gscGroupStats = GSC_GROUP_ORDER.map((key) => {
+      const idx = [];
+      for (let i = 0; i < gscInfo.length; i++) if (gscInfo[i].gscGroup === key) idx.push(i);
+      return {
+        key, label: gscGroupLabel(key, topPositionMax), count: idx.length,
+        avgScore: avg(idx.map((i) => rows[i].total_score)),
+        regenerateCount: idx.filter((i) => gscInfo[i].regenerate).length,
+      };
+    });
     // Klaster dikelompokkan berdasarkan cluster_id (bukan label) agar cocok dengan filter ?cluster=<cluster_id>.
     const clusterMap = new Map();
     for (const r of rows) {
@@ -218,11 +271,17 @@ function createDashboardApp({ db, config = {} } = {}) {
         overlaps: overlaps.length,
         reconciliation: recon.length,
         sites: siteStats,
+        gsc: {
+          groups: gscSummary.groups,
+          regenerate: gscSummary.regenerate,
+          status: [...new Set((batch.stats?.sites || []).map((s) => s.performance?.gsc?.status).filter(Boolean))],
+        },
       },
       groups: {
         bucket: groupStat(byKey((r) => r.action_bucket)),
         priority: groupStat(byKey((r) => r.priority)),
         intent: groupStat(byKey((r) => r.intent)),
+        gscGroup: gscGroupStats,
         cluster: clusterGroups,
         cohortWeek: groupStat(byKey((r) => r.cohort_week)),
         cohortMonth: groupStat(byKey((r) => r.cohort_month)),
@@ -259,6 +318,16 @@ function createDashboardApp({ db, config = {} } = {}) {
     eq('cohort_week', q.cohortWeek);
     eq('cohort_month', q.cohortMonth);
     eq('llm_status', q.llmStatus);
+    if (q.gscGroup !== undefined && q.gscGroup !== '') {
+      where.push("COALESCE(gsc_group, 'unknown') = ?");
+      params.push(String(q.gscGroup));
+    }
+    eq('index_status', q.indexStatus);
+    if (q.regenerate !== undefined && q.regenerate !== '') {
+      const v = String(q.regenerate).toLowerCase();
+      if (v === '1' || v === 'true' || v === 'yes' || v === 'ya') where.push('regenerate = 1');
+      else if (v === '0' || v === 'false' || v === 'no' || v === 'tidak') where.push('COALESCE(regenerate, 0) = 0');
+    }
     if (q.minScore !== undefined && q.minScore !== '' && Number.isFinite(Number(q.minScore))) {
       where.push('total_score >= ?'); params.push(Number(q.minScore));
     }
@@ -332,6 +401,7 @@ function createDashboardApp({ db, config = {} } = {}) {
         scores, layer1, layer2, layer3,
         reconciliation: layer3.reconciliation || null, generator: layer3.generator || null,
         performance: layer3.performance || null, comparison: layer3.comparison || null,
+        gsc: gscOfRow(row, layer3),
         topIssues: parseJson(row.top_issues_json, []), recommendations: parseJson(row.recommendations_json, []),
         contentTextExcerpt: String(row.content_text || '').slice(0, 1500),
       },

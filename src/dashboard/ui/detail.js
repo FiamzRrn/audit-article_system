@@ -150,6 +150,30 @@
     return parts.join('');
   }
 
+  // Status index GSC + keputusan regenerasi artikel (dari layer3.gsc / performance.index).
+  function renderGscIndex(gsc) {
+    const { esc, fmtNum, fmtPct, fmtDate } = ui();
+    if (!gsc || !gsc.gscGroup) {
+      return '<div class="muted" style="margin-bottom:10px">Status index GSC belum tersedia untuk artikel ini (Layer 3 dilewati atau GSC belum tersambung).</div>';
+    }
+    const badge = ui().gscBadge(gsc.gscGroup, gsc.gscGroupLabel);
+    const crawls = gsc.lastCrawlTime ? fmtDate(gsc.lastCrawlTime) : '-';
+    const items = [
+      ['Kelompok GSC', badge],
+      ['Status index', esc(gsc.indexStatus || '-') + (gsc.indexStatusInferred ? ' <span class="muted">(disimpulkan dari impresi)</span>' : '')],
+      ['Verdict URL Inspection', esc(gsc.verdict || '-')],
+      ['Coverage state', esc(gsc.coverageState || '-')],
+      ['Posisi rata-rata', gsc.gscPosition === null || gsc.gscPosition === undefined ? '-' : esc(String(gsc.gscPosition))],
+      ['Klik / impresi / CTR', `${fmtNum(gsc.gscClicks || 0)} / ${fmtNum(gsc.gscImpressions || 0)} / ${gsc.gscCtr === null || gsc.gscCtr === undefined ? '-' : fmtPct(gsc.gscCtr)}`],
+      ['Crawl terakhir (Google)', esc(crawls)],
+    ];
+    const regen = gsc.regenerate
+      ? `<div class="check-row fail" style="margin-top:10px"><div class="head"><span class="badge prune">↻ PERLU REGENERASI + RE-INDEX</span><span class="label">${esc(gsc.regenerateRank === 1 ? 'Prioritas 1 — tidak terindex' : 'Prioritas 2 — terindex bawah')}</span></div><div class="msg">${esc(gsc.regenerateReason || 'Tulis ulang artikel lalu ajukan index ulang.')}</div></div>`
+      : (gsc.regenerateReason ? `<div class="card-sub" style="margin-top:8px">${esc(gsc.regenerateReason)}</div>` : '');
+    return `<div style="margin-bottom:12px"><div class="check-group-title">Status index Google Search Console</div>
+      <div class="kv">${items.map(([k, v]) => `<div class="item"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`).join('')}</div>${regen}</div>`;
+  }
+
   function renderOverlaps(article, overlaps) {
     const { esc, fmtPct, bucketBadge } = ui();
     const listOv = Array.isArray(overlaps) ? overlaps : [];
@@ -203,7 +227,7 @@
     out.push(`<div class="detail-hero">
       <div class="score-ring" style="--p:${Number.isFinite(total) ? Math.max(0, Math.min(100, total)) : 0};--ring:${ringColor}"><span class="num" style="color:${ringColor}">${Number.isFinite(total) ? esc(fmtScore(total)) : '-'}</span><span class="of">/100</span></div>
       <div class="hero-meta">
-        <div class="row">${bucketBadge(a.actionBucket)} ${priorityBadge(a.priority)} <span class="badge neutral">effort ${esc(a.effort || '-')}</span>${a.llmStatus ? `<span class="badge ${a.llmStatus === 'ok' ? 'healthy' : a.llmStatus === 'failed' ? 'critical' : 'neutral'}">LLM ${esc(a.llmStatus)}</span>` : ''}${a.performanceStatus ? `<span class="badge neutral">perf ${esc(a.performanceStatus)}</span>` : ''}</div>
+        <div class="row">${bucketBadge(a.actionBucket)} ${priorityBadge(a.priority)} <span class="badge neutral">effort ${esc(a.effort || '-')}</span>${a.llmStatus ? `<span class="badge ${a.llmStatus === 'ok' ? 'healthy' : a.llmStatus === 'failed' ? 'critical' : 'neutral'}">LLM ${esc(a.llmStatus)}</span>` : ''}${a.performanceStatus ? `<span class="badge neutral">perf ${esc(a.performanceStatus)}</span>` : ''}${a.gsc && a.gsc.gscGroup ? ui().gscBadge(a.gsc.gscGroup, a.gsc.gscGroupLabel) : ''}${a.gsc && a.gsc.regenerate ? '<span class="badge prune">↻ regenerasi</span>' : ''}</div>
         <div class="url">Situs <b>${esc(a.siteId || '-')}</b> · post #${esc(String(a.wpPostId ?? '-'))} · ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.url)}</a>` : 'tanpa URL'}</div>
       </div>
     </div>`);
@@ -255,7 +279,7 @@
     out.push(`<div class="card" style="margin-bottom:14px"><div class="card-title" style="margin-bottom:6px">Layer 2 — Review LLM (Gemini)</div>${renderLayer2(a.layer2, scores)}</div>`);
 
     // Layer 3
-    out.push(`<div class="card" style="margin-bottom:14px"><div class="card-title" style="margin-bottom:6px">Layer 3 — Performa &amp; data eksternal</div>${renderPerformance(a.performance)}${articleTaxonomy(a)}${articleComparison(a)}</div>`);
+    out.push(`<div class="card" style="margin-bottom:14px"><div class="card-title" style="margin-bottom:6px">Layer 3 — Status Index GSC, Performa &amp; data eksternal</div>${renderGscIndex(a.gsc)}${renderPerformance(a.performance)}${articleTaxonomy(a)}${articleComparison(a)}</div>`);
 
     // Overlaps
     out.push(`<div class="card" style="margin-bottom:14px"><div class="card-title" style="margin-bottom:8px">Kemiripan dengan artikel lain</div>${renderOverlaps(a, data.overlaps)}</div>`);

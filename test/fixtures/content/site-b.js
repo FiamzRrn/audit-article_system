@@ -29,6 +29,21 @@ module.exports = {
     { id: 24, name: 'Branding', slug: 'branding', count: 1 },
     { id: 25, name: 'Konsultasi', slug: 'konsultasi', count: 1 },
   ],
+  // 201 terindex atas; 202 tidak terindex; 203 terindex bawah (posisi > 10).
+  gsc: {
+    201: {
+      inspect: { verdict: 'PASS', coverageState: 'Submitted and indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-20T03:00:00Z' },
+      search: { clicks: 58, impressions: 990, ctr: 0.0586, position: 2.4 },
+    },
+    202: {
+      inspect: { verdict: 'FAIL', coverageState: 'Crawled - currently not indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-18T03:00:00Z' },
+      search: { clicks: 0, impressions: 0, ctr: 0, position: 0 },
+    },
+    203: {
+      inspect: { verdict: 'PASS', coverageState: 'Submitted and indexed', indexingState: 'INDEXING_ALLOWED', lastCrawlTime: '2026-12-21T03:00:00Z' },
+      search: { clicks: 4, impressions: 310, ctr: 0.0129, position: 14.2 },
+    },
+  },
   ghostRows: [],
   articles: [...Object.values(articles)],
 };

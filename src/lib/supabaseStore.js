@@ -5,7 +5,7 @@ const path = require('path');
 const { Pool } = require('pg');
 const { PROJECT_ROOT } = require('./env');
 
-const MIGRATION_FILE = path.join(PROJECT_ROOT, 'supabase', 'migrations', '001_audit_schema.sql');
+const MIGRATIONS_DIR = path.join(PROJECT_ROOT, 'supabase', 'migrations');
 
 function toPostgresSql(sql) {
   let pos = 0;
@@ -55,8 +55,11 @@ function openSupabaseDb(explicitUrl) {
 }
 
 async function ensureSupabaseSchema(pgDb) {
-  const sql = fs.readFileSync(MIGRATION_FILE, 'utf8');
-  await pgDb.exec(sql);
+  const files = fs.readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
+  for (const file of files) {
+    const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
+    await pgDb.exec(sql);
+  }
 }
 
 async function insertBatchRows(client, table, columns, rows) {
@@ -100,7 +103,7 @@ const ARTICLE_COLS = [
   'layer2_json', 'layer3_json', 'scores_json', 'total_score', 'action_bucket',
   'priority', 'effort', 'overlap_max', 'overlap_kind', 'canonical_target',
   'top_issues_json', 'recommendations_json', 'llm_status', 'performance_status',
-  'created_at',
+  'gsc_group', 'index_status', 'regenerate', 'created_at',
 ];
 
 const FINDING_COLS = [

@@ -387,8 +387,11 @@ test('--dry-run: tidak menulis DB/laporan apa pun, tidak memanggil LLM, dan tida
     assert.equal(client.calls.length, 0, 'LLM tidak dipanggil');
     assert.equal(fetchCalls, 0, 'tidak ada request jaringan');
     assert.equal(dry.results.every((r) => r.layer2.status === 'skipped' && r.layer2.error === 'Dry-run: panggilan LLM tidak dilakukan'), true);
-    assert.equal(dry.results.every((r) => r.performanceStatus === 'skipped'), true);
-    assert.equal(dry.siteStats.every((s) => s.performance.status === 'skipped'), true);
+    // Dry-run tidak memanggil jaringan, tetapi data GSC palsu dari performance.json fixture
+    // tetap dipakai untuk mengelompokkan artikel (terindex atas/bawah/tidak terindex).
+    assert.equal(dry.results.every((r) => r.performanceStatus === 'ok' || r.performanceStatus === 'not_connected'), true);
+    assert.equal(dry.siteStats.every((s) => s.performance.status === 'ok' && s.performance.source === 'fixture'), true);
+    assert.deepEqual(dry.stats.totals.gsc.groups, { indexed_top: 3, indexed_bottom: 4, not_indexed: 3, unknown: 1 });
   } finally { closeRes(dry); }
 
   // Dry-run pada DB yang sudah ada: read-only, tidak menambah batch/baris

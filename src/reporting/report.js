@@ -4,6 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const { resolveFromRoot } = require('../lib/config');
 const { safeJsonParse, round, nowIso } = require('../lib/util');
+const {
+  GSC_GROUPS, GSC_GROUP_ORDER, gscGroupLabel, summarizeGscGroups,
+} = require('../performance/indexStatus');
 
 const BUCKET_ORDER = [
   'CRITICAL FIX', 'MERGE / CONSOLIDATE', 'PRUNE / NOINDEX / REDIRECT', 'OPTIMIZE / UPDATE', 'HEALTHY / KEEP',
@@ -75,6 +78,9 @@ function buildArticleRecords(data) {
     const layer3 = parseJson(r.layer3_json, {});
     const scores = parseJson(r.scores_json, {});
     const checks = Array.isArray(layer1.checks) ? layer1.checks : [];
+    const performance = layer3.performance || null;
+    const gsc = layer3.gsc || performance?.index || null;
+    const gscGroup = gsc?.gscGroup || 'unknown';
     return {
       batchId: r.batch_id,
       siteId: r.site_id,
@@ -108,6 +114,19 @@ function buildArticleRecords(data) {
       canonicalTarget: r.canonical_target,
       llmStatus: r.llm_status,
       performanceStatus: r.performance_status,
+      gsc: gsc || null,
+      gscGroup,
+      gscGroupLabel: gsc?.gscGroupLabel || gscGroupLabel(gscGroup),
+      indexStatus: gsc?.indexStatus || 'unknown',
+      indexStatusInferred: Boolean(gsc?.indexStatusInferred),
+      gscStatus: gsc?.gscStatus || null,
+      gscPosition: gsc?.position ?? null,
+      gscClicks: gsc?.clicks ?? null,
+      gscImpressions: gsc?.impressions ?? null,
+      gscCtr: gsc?.ctr ?? null,
+      regenerate: Boolean(gsc?.regenerate),
+      regenerateRank: gsc?.regenerateRank ?? null,
+      regenerateReason: gsc?.regenerateReason || '',
       scores: {
         total: scores.total ?? (r.total_score === null ? null : round(r.total_score, 1)),
         areas: scores.areas || {},
@@ -136,7 +155,7 @@ function buildArticleRecords(data) {
       layer3: layer3 || {},
       reconciliation: layer3.reconciliation || null,
       generator: layer3.generator || null,
-      performance: layer3.performance || null,
+      performance,
       comparison: layer3.comparison || null,
       topIssues: parseJson(r.top_issues_json, []),
       recommendations: parseJson(r.recommendations_json, []),
@@ -177,7 +196,7 @@ function scoreBand(score) {
 
 // ---------- AUDIT_SUMMARY.md ----------
 
-function buildSummaryMarkdown({ data, articles }) {
+function buildSummaryMarkdown({ data, articles, topPositionMax = 10 }) {
   const { batch, groups, recon, usage } = data;
   const options = parseJson(batch.options_json, {});
   const stats = parseJson(batch.stats_json, {});
@@ -367,13 +386,79 @@ function buildSummaryMarkdown({ data, articles }) {
   lines.push('');
 
   // Layer 3
-  lines.push('## 8. Layer 3 (GSC / GA4)');
+  lines.push('## 8. Layer 3 (GSC / GA4) — Status Index & Peringkat');
   lines.push('');
   const perfCounts = {};
   for (const a of articles) perfCounts[a.performanceStatus || 'not_configured'] = (perfCounts[a.performanceStatus || 'not_configured'] || 0) + 1;
   lines.push(`Status performa: ${Object.entries(perfCounts).map(([k, v]) => `${k}=${v}`).join(', ') || '-'}`);
   lines.push('');
-  lines.push('Tanpa kredensial GSC/GA4, Layer 3 berstatus `not_connected` dan tidak memengaruhi skor.');
+
+  const gscSummary = summarizeGscGroups(articles);
+  lines.push('### 8.1 Pengelompokan Status Index (Google Search Console)');
+  lines.push('');
+  lines.push(mdTable(
+    ['Kelompok GSC', 'Jumlah', 'Persentase', 'Arti & tindakan'],
+    [
+      [gscGroupLabel(GSC_GROUPS.INDEXED_TOP, topPositionMax), gscSummary.groups.indexed_top, pctText(gscSummary.groups.indexed_top, total), 'Terindex dan posisi rata-rata di ambang atas — pertahankan, pantau CTR.'],
+      [gscGroupLabel(GSC_GROUPS.INDEXED_BOTTOM, topPositionMax), gscSummary.groups.indexed_bottom, pctText(gscSummary.groups.indexed_bottom, total), 'Terindex tetapi posisi di bawah ambang / belum ada impresi — kandidat regenerasi + ajukan index ulang.'],
+      [gscGroupLabel(GSC_GROUPS.NOT_INDEXED, topPositionMax), gscSummary.groups.not_indexed, pctText(gscSummary.groups.not_indexed, total), 'Verdict URL Inspection FAIL/NEUTRAL — tulis ulang artikel, perbaiki kualitas, lalu ajukan index ulang.'],
+      [gscGroupLabel(GSC_GROUPS.UNKNOWN, topPositionMax), gscSummary.groups.unknown, pctText(gscSummary.groups.unknown, total), 'GSC belum tersambung / inspeksi gagal — belum bisa dikelompokkan.'],
+    ]
+  ));
+  lines.push('');
+  const gscNotices = (stats.sites || [])
+    .map((s) => s.performance?.gsc)
+    .filter((g) => g && g.status !== 'ok')
+    .map((g) => `${g.status}${g.reason ? ` (${g.reason})` : ''}${g.error ? ` — ${g.error}` : ''}`);
+  if (gscNotices.length) {
+    lines.push(`Catatan koneksi GSC: ${[...new Set(gscNotices)].join(' · ')}.`);
+    lines.push('');
+  }
+  if (total > 0 && gscSummary.groups.unknown === total) {
+    lines.push('Semua artikel belum diketahui status index-nya (Layer 3 dilewati/dry-run atau kredensial GSC belum tersambung). Isi `GSC_SITE_URL` + kredensial service account GSC lalu jalankan tanpa `--skip-performance`.');
+    lines.push('');
+  }
+  const gscKnown = articles.filter((a) => a.gscGroup && a.gscGroup !== GSC_GROUPS.UNKNOWN);
+  if (gscKnown.length) {
+    const order = { indexed_top: 0, indexed_bottom: 1, not_indexed: 2, unknown: 3 };
+    const knownSorted = gscKnown.slice().sort((a, b) => (order[a.gscGroup] ?? 9) - (order[b.gscGroup] ?? 9) || (a.gscPosition ?? 1e9) - (b.gscPosition ?? 1e9) || a.wpPostId - b.wpPostId);
+    lines.push('### 8.2 Status Index per Artikel (dari GSC)');
+    lines.push('');
+    lines.push(mdTable(
+      ['Situs', 'Artikel', 'Kelompok GSC', 'Verdict', 'Coverage state', 'Posisi', 'Klik', 'Impresi', 'CTR', 'Crawl terakhir'],
+      knownSorted.map((a) => [
+        a.siteId, `#${a.wpPostId} ${a.title || ''}`, a.gscGroupLabel, a.gsc?.verdict || '-', a.gsc?.coverageState || '-',
+        a.gscPosition ?? '-', a.gscClicks ?? '-', a.gscImpressions ?? '-',
+        a.gscCtr === null || a.gscCtr === undefined ? '-' : `${(Number(a.gscCtr) * 100).toFixed(2)}%`,
+        a.gsc?.lastCrawlTime || '-',
+      ])
+    ));
+    lines.push('');
+  }
+
+  lines.push('### 8.3 Antrean Regenerasi & Index Ulang');
+  lines.push('');
+  const regen = articles
+    .filter((a) => a.regenerate)
+    .sort((a, b) => (a.regenerateRank ?? 9) - (b.regenerateRank ?? 9) || (a.gscPosition ?? 1e9) - (b.gscPosition ?? 1e9) || (a.totalScore ?? 0) - (b.totalScore ?? 0) || a.wpPostId - b.wpPostId);
+  lines.push(`Artikel yang perlu diregenerasi lalu diajukan index ulang: **${regen.length}** (tidak terindex: ${gscSummary.regenerate.notIndexed}, terindex bawah: ${gscSummary.regenerate.bottom}).`);
+  lines.push('');
+  if (regen.length) {
+    lines.push(mdTable(
+      ['#', 'Situs', 'Artikel', 'Kelompok GSC', 'Verdict / coverage', 'Posisi', 'Impresi', 'Skor', 'Alasan & tindakan'],
+      regen.map((a, i) => [
+        i + 1, a.siteId, `#${a.wpPostId} ${a.title || '(tanpa judul)'}`, a.gscGroupLabel,
+        a.gsc?.coverageState || a.gsc?.verdict || '-', a.gscPosition ?? '-', a.gscImpressions ?? '-', fmtScore(a.totalScore),
+        a.regenerateReason || '-',
+      ])
+    ));
+    lines.push('');
+    lines.push('Alur tindak lanjut: regenerasi konten (perbaiki isu di §3 + rekomendasi artikel) → publikasikan ulang → minta pengindeksan ulang lewat URL Inspection / sitemap → audit ulang (`--re-audit`) untuk memastikan status index berubah.');
+  } else {
+    lines.push('Tidak ada artikel dalam antrean regenerasi (belum ada data GSC atau semua artikel terindex di posisi atas).');
+  }
+  lines.push('');
+  lines.push('Pengelompokan memakai URL Inspection API (`verdict`/`coverageState`) + Search Analytics (posisi, impresi, klik) dengan ambang `performance.topPositionMax` dan `performance.minImpressions`. Tanpa kredensial GSC/GA4, Layer 3 berstatus `not_connected`, semua artikel `unknown`, dan skor audit tidak terpengaruh.');
   lines.push('');
 
   lines.push('## 9. Catatan');
@@ -536,6 +621,25 @@ function buildGeneratorFeedbackMarkdown({ data, articles }) {
     const mismatch = (data.recon || []).filter((f) => f.kind === 'mismatch');
     if (mismatch.length) lines.push(`- **Mismatch**: ${mismatch.length} temuan (lihat AUDIT_SUMMARY.md bagian 6)`);
     lines.push('');
+
+    // Antrean regenerasi & index ulang (GSC)
+    const gscAgg = summarizeGscGroups(list);
+    const regenList = list
+      .filter((a) => a.regenerate)
+      .sort((a, b) => (a.regenerateRank ?? 9) - (b.regenerateRank ?? 9) || (a.totalScore ?? 0) - (b.totalScore ?? 0) || a.wpPostId - b.wpPostId);
+    lines.push('### Antrean Regenerasi & Index Ulang (GSC)');
+    lines.push('');
+    lines.push(`- Kelompok GSC: ${GSC_GROUP_ORDER.map((g) => `${g}=${gscAgg.groups[g] || 0}`).join(' · ')}`);
+    if (!regenList.length) {
+      lines.push('- Tidak ada artikel yang masuk antrean regenerasi (atau data GSC belum tersedia pada batch ini).');
+    } else {
+      lines.push(`- Perlu diregenerasi lalu diajukan index ulang: **${regenList.length}** artikel (tidak terindex: ${gscAgg.regenerate.notIndexed}, terindex bawah: ${gscAgg.regenerate.bottom})`);
+      for (const a of regenList.slice(0, 15)) {
+        lines.push(`  - #${a.wpPostId} — ${a.title || '(tanpa judul)'} [${a.gscGroupLabel}${a.gscPosition !== null && a.gscPosition !== undefined ? `, posisi ${a.gscPosition}` : ''}] ${a.regenerateReason || ''}`);
+      }
+      if (regenList.length > 15) lines.push(`  - … dan ${regenList.length - 15} artikel lainnya (lihat AUDIT_SUMMARY.md §8.3)`);
+    }
+    lines.push('');
   }
 
   lines.push('## Ringkasan Lintas Generator');
@@ -550,6 +654,10 @@ function buildGeneratorFeedbackMarkdown({ data, articles }) {
     ));
   }
   lines.push('');
+  const allGsc = summarizeGscGroups(articles);
+  const allRegen = articles.filter((a) => a.regenerate);
+  lines.push(`Antrean regenerasi lintas generator: **${allRegen.length}** artikel (tidak terindex: ${allGsc.regenerate.notIndexed}, terindex bawah: ${allGsc.regenerate.bottom}); kelompok GSC: ${GSC_GROUP_ORDER.map((g) => `${g}=${allGsc.groups[g] || 0}`).join(' · ')}.`);
+  lines.push('');
   return lines.join('\n');
 }
 
@@ -561,7 +669,9 @@ function buildCsv(articles) {
     'cohort_week', 'cohort_month', 'intent', 'cluster_id', 'cluster_label', 'word_count',
     'total_score', 'technical_score', 'onpage_score', 'content_score', 'geo_score', 'cluster_score',
     'action_bucket', 'priority', 'effort', 'overlap_max', 'overlap_kind', 'canonical_target',
-    'critical_failed', 'failed_checks', 'llm_status', 'performance_status', 'reconciliation_status',
+    'critical_failed', 'failed_checks', 'llm_status', 'performance_status',
+    'gsc_group', 'gsc_group_label', 'index_status', 'gsc_position', 'gsc_clicks', 'gsc_impressions',
+    'regenerate', 'regenerate_reason', 'reconciliation_status',
     'top_issues', 'top_recommendations',
   ];
   const rows = articles.map((a) => {
@@ -573,7 +683,11 @@ function buildCsv(articles) {
       a.actionBucket, a.priority, a.effort, a.overlapMax, a.overlapKind, a.canonicalTarget ?? '',
       a.layer1?.summary?.criticalFailed ?? 0,
       (a.layer1?.failedChecks || []).map((c) => c.id).join('; '),
-      a.llmStatus, a.performanceStatus, a.reconciliation?.status || '',
+      a.llmStatus, a.performanceStatus,
+      a.gscGroup || 'unknown', a.gscGroupLabel || '', a.indexStatus || 'unknown',
+      a.gscPosition ?? '', a.gscClicks ?? '', a.gscImpressions ?? '',
+      a.regenerate ? 'true' : 'false', a.regenerateReason || '',
+      a.reconciliation?.status || '',
       (a.topIssues || []).slice(0, 3).map((i) => i.message).join(' | '),
       (a.recommendations || []).slice(0, 3).map((r) => r.action).join(' | '),
     ].map(csvCell).join(',');
@@ -613,6 +727,7 @@ function writeReports({ batchId, db, config = {}, reportsRoot = 'reports' } = {}
       articles: articles.length,
       buckets: bucketStats(articles),
       avgScore: avg(articles.map((a) => a.totalScore)),
+      gsc: summarizeGscGroups(articles),
     },
     overlaps: data.overlaps,
     reconciliationFindings: data.recon,
@@ -627,7 +742,8 @@ function writeReports({ batchId, db, config = {}, reportsRoot = 'reports' } = {}
     csv: path.join(outDir, 'articles_audit.csv'),
     generatorFeedback: path.join(outDir, 'GENERATOR_FEEDBACK.md'),
   };
-  fs.writeFileSync(files.summary, buildSummaryMarkdown({ data, articles }), 'utf8');
+  const topPositionMax = Number.isFinite(Number(config.performance?.topPositionMax)) ? Number(config.performance.topPositionMax) : 10;
+  fs.writeFileSync(files.summary, buildSummaryMarkdown({ data, articles, topPositionMax }), 'utf8');
   fs.writeFileSync(files.json, `${JSON.stringify(jsonPayload, null, 2)}\n`, 'utf8');
   fs.writeFileSync(files.csv, buildCsv(articles), 'utf8');
   fs.writeFileSync(files.generatorFeedback, buildGeneratorFeedbackMarkdown({ data, articles }), 'utf8');

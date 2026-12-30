@@ -22,11 +22,16 @@
     const sites = totals.sites || [];
     const top = summary.topPriorities || [];
     const totalArticles = Number(totals.articles || 0);
+    const gsc = totals.gsc || {};
+    const gscGroups = gsc.groups || {};
+    const regen = gsc.regenerate || {};
     const out = [];
 
     const kpis = [
       { label: 'Artikel diaudit', value: U.fmtNum(totalArticles), sub: `${sites.length} situs · window ${U.fmtDateShort(batch.windowFrom)} – ${U.fmtDateShort(batch.windowTo)}` },
       { label: 'Skor rata-rata', value: totals.avgScore === null || totals.avgScore === undefined ? '-' : U.fmtScore(totals.avgScore), sub: 'skala 0–100, berbobot 5 area' },
+      { label: 'Perlu regenerasi + re-index', value: U.fmtNum(regen.total || 0), sub: `${U.fmtNum(regen.notIndexed || 0)} tidak terindex · ${U.fmtNum(regen.bottom || 0)} terindex bawah` },
+      { label: 'Terindex atas (GSC)', value: U.fmtNum(gscGroups.indexed_top || 0), sub: `bawah ${U.fmtNum(gscGroups.indexed_bottom || 0)} · tidak terindex ${U.fmtNum(gscGroups.not_indexed || 0)} · belum diketahui ${U.fmtNum(gscGroups.unknown || 0)}` },
       { label: 'Kanibalisasi / duplikasi', value: U.fmtNum(totals.overlaps || 0), sub: 'pasangan di atas ambang laporan' },
       { label: 'Temuan rekonsiliasi', value: U.fmtNum(totals.reconciliation || 0), sub: 'ghost, orphan, atau mismatch' },
       { label: 'Biaya LLM', value: U.fmtUsd(llm.costUsd || 0), sub: `${U.fmtNum(llm.ok || 0)} ok · ${U.fmtNum(llm.failed || 0)} gagal · ${U.fmtNum(llm.skipped || 0)} dilewati` },
@@ -47,11 +52,35 @@
     const bandRows = bandOrder.map((b) => U.barRow(bandLabels[b] || b, Number(bands[b] || 0), totalArticles || 1, '')).join('');
     const areaRows = U.BUCKETS.length ? U.AREAS.map((a) => U.barRow(U.AREA_LABELS[a], areas[a], 100, '')).join('') : '';
 
+    // Distribusi status index GSC (terindex atas / bawah / tidak terindex / belum diketahui)
+    const gscGroupList = (summary.groups && summary.groups.gscGroup) || [];
+    const gscLabels = {};
+    for (const g of gscGroupList) gscLabels[g.key] = g.label;
+    const gscTotal = U.GSC_GROUPS.reduce((acc, k) => acc + Number(gscGroups[k] || 0), 0);
+    const gscStack = U.GSC_GROUPS.map((k) => {
+      const n = Number(gscGroups[k] || 0);
+      if (!n || !gscTotal) return '';
+      return `<div class="stack-seg" style="width:${(n / gscTotal) * 100}%;background:${U.GSC_COLORS[k]}" title="${U.esc(U.gscLabel(k))}: ${n}"></div>`;
+    }).join('');
+    const gscLegend = U.GSC_GROUPS.map((k) => {
+      const n = Number(gscGroups[k] || 0);
+      return `<span><span class="swatch" style="background:${U.GSC_COLORS[k]}"></span>${U.gscBadge(k, gscLabels[k])} <b>${U.fmtNum(n)}</b> <span class="muted">(${gscTotal ? Math.round((n / gscTotal) * 100) : 0}%)</span></span>`;
+    }).join('');
+    const gscNote = (gsc.status || []).some((s) => s !== 'ok') || (!gscTotal || Number(gscGroups.unknown || 0) === gscTotal)
+      ? `<div class="card-sub" style="margin-top:10px">Status GSC: ${U.esc((gsc.status && gsc.status.length ? gsc.status.join(', ') : 'belum ada data'))}. Isi GSC_SITE_URL + service account GSC lalu jalankan audit tanpa --skip-performance agar artikel bisa dikelompokkan.</div>`
+      : `<div class="card-sub" style="margin-top:10px">${U.fmtNum(regen.total || 0)} artikel masuk antrean regenerasi + ajukan index ulang (tidak terindex ${U.fmtNum(regen.notIndexed || 0)} · terindex bawah ${U.fmtNum(regen.bottom || 0)}).</div>`;
+
     out.push(`<div class="grid cols-2" style="margin-bottom:16px">
       <div class="card">
         <div class="card-head"><div class="card-title">Distribusi Action Bucket</div><div class="card-sub">${U.fmtNum(totalArticles)} artikel</div></div>
         <div class="stack-bar">${stack || ''}</div>
         <div class="legend">${legend}</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Status Index Google Search Console</div><div class="card-sub">URL Inspection + Search Analytics</div></div>
+        <div class="stack-bar">${gscStack || ''}</div>
+        <div class="legend">${gscLegend}</div>
+        ${gscNote}
       </div>
       <div class="card">
         <div class="card-head"><div class="card-title">Sebaran skor total</div><div class="card-sub">jumlah artikel per rentang</div></div>
@@ -132,10 +161,16 @@
       const areas = a.areas || {};
       const areaTitle = U.AREAS.map((k) => `${U.AREA_LABELS[k]} ${U.fmtAreaScore(areas[k])}`).join(' · ');
       const mergeNote = a.canonicalTarget ? `<div class="cell-sub" style="color:var(--merge)">→ kanonik #${U.esc(String(a.canonicalTarget))}</div>` : '';
+      const posNote = a.gscPosition !== null && a.gscPosition !== undefined
+        ? `<div class="cell-sub">pos ${U.esc(String(a.gscPosition))} · ${U.fmtNum(a.gscImpressions)} imp</div>`
+        : '';
+      const regenNote = a.regenerate ? '<div class="cell-sub" style="color:var(--prune)">↻ regenerasi + re-index</div>' : '';
+      const gscCell = `${U.gscBadge(a.gscGroup, a.gscGroupLabel)}${posNote}${regenNote}`;
       return `<tr class="clickable" data-open-article data-site="${U.esc(a.siteId)}" data-post="${U.esc(String(a.wpPostId))}">
         <td class="nowrap">${U.scoreChip(a.totalScore)}</td>
         <td><div class="cell-clip"><div class="cell-title">${U.esc(a.title || '(tanpa judul)')}</div><div class="cell-sub">${U.esc(a.siteId)} · #${U.esc(String(a.wpPostId))}${a.sourceLabel ? ` · ${U.esc(a.sourceLabel)}` : ''}</div></div></td>
         <td>${U.bucketBadgeShort(a.actionBucket)}${mergeNote}</td>
+        <td>${gscCell}</td>
         <td class="nowrap">${U.priorityBadge(a.priority)}${a.effort ? `<div class="cell-sub">${U.esc(a.effort)}</div>` : ''}</td>
         <td><span title="${U.esc(areaTitle)}">${U.areaBars(areas)}</span></td>
         <td class="cell-clip"><div class="soft">${U.esc(a.keyword || '-')}</div><div class="cell-sub">${U.esc(a.intent || '')}${a.cohortWeek ? ` · ${U.esc(a.cohortWeek)}` : ''}</div></td>
@@ -146,7 +181,7 @@
       </tr>`;
     }).join('');
     return `<div class="table-wrap"><table>
-      <thead><tr><th>Skor</th><th>Artikel</th><th>Bucket</th><th>Prioritas</th><th>Area (T/O/C/G/Cl)</th><th>Keyword / intent</th><th class="num">Kata</th><th>Klaster</th><th class="num">Overlap</th><th>Isu utama</th></tr></thead>
+      <thead><tr><th>Skor</th><th>Artikel</th><th>Bucket</th><th>Index GSC</th><th>Prioritas</th><th>Area (T/O/C/G/Cl)</th><th>Keyword / intent</th><th class="num">Kata</th><th>Klaster</th><th class="num">Overlap</th><th>Isu utama</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   }
 
@@ -287,7 +322,7 @@
     const U = K();
     const groups = summary.groups || {};
     const sections = [
-      ['bucket', 'Action bucket', true], ['priority', 'Prioritas', false], ['intent', 'Intent', false],
+      ['bucket', 'Action bucket', true], ['gscGroup', 'Status index GSC', false], ['priority', 'Prioritas', false], ['intent', 'Intent', false],
       ['cluster', 'Klaster topik', false], ['cohortWeek', 'Cohort minggu', false], ['cohortMonth', 'Cohort bulan', false], ['site', 'Situs', false],
     ];
     const cards = [];

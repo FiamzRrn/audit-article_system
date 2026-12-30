@@ -127,6 +127,9 @@ function printAuditSummary(result) {
   out.push(`Bucket: ${Object.entries(t.buckets).map(([k, v]) => `${k}=${v}`).join(' · ') || '-'}`);
   out.push(`Layer 2 (LLM): ok=${t.llm.ok}, gagal=${t.llm.failed}, dilewati=${t.llm.skipped}, panggilan artikel=${t.llm.calls}, biaya=$${Number(t.llm.costUsd || 0).toFixed(4)}${t.llm.estimatedCostUsd ? `, estimasi biaya=$${Number(t.llm.estimatedCostUsd).toFixed(4)}` : ''}`);
   out.push(`Layer 3 performa: ${Object.entries(t.performance || {}).map(([k, v]) => `${k}=${v}`).join(', ') || '-'}`);
+  const gsc = t.gsc || { groups: {}, regenerate: {} };
+  const gg = gsc.groups || {};
+  out.push(`Status index GSC: terindex_atas=${gg.indexed_top || 0}, terindex_bawah=${gg.indexed_bottom || 0}, tidak_terindex=${gg.not_indexed || 0}, belum_diketahui=${gg.unknown || 0} | perlu regenerasi + re-index=${(gsc.regenerate || {}).total || 0} (tidak terindex=${(gsc.regenerate || {}).notIndexed || 0}, terindex bawah=${(gsc.regenerate || {}).bottom || 0})`);
   out.push(`Rekonsiliasi generator: ${Object.entries(t.reconciliation || {}).map(([k, v]) => `${k}=${v}`).join(', ') || '-'}`);
   if (!result.dryRun && result.reports) {
     out.push('Laporan:');

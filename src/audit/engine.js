@@ -23,13 +23,21 @@ const {
 const { loadPromptTemplate, loadOutputSchema } = require('./schema');
 const { runLayer2 } = require('./layer2');
 const { GeminiClient } = require('./geminiClient');
-const { collectPerformance } = require('../performance');
+const {
+  collectPerformance, buildFixturePerformance, articlePerformanceStatus,
+  classifyPerformance, summarizeGscGroups, GSC_GROUP_ORDER, gscGroupLabel,
+} = require('../performance');
 const { writeReports } = require('../reporting/report');
 const { httpRequest } = require('../lib/http');
 const { mapLimit, sleep } = require('../lib/concurrency');
 const {
-  canonicalForm, slugify, sha256, nowIso, hashShort, round, todayInTz,
+  canonicalForm, slugify, sha256, nowIso, hashShort, round, todayInTz, safeJsonParse,
 } = require('../lib/util');
+
+function parseJsonSafe(text, fallback) {
+  const out = safeJsonParse(text, undefined);
+  return out === undefined || out === null ? fallback : out;
+}
 
 function resolveSitesForRun({ options, env, logger }) {
   const wanted = Array.isArray(options.sites) && options.sites.length ? new Set(options.sites) : null;
@@ -188,6 +196,7 @@ function emptyTotals() {
     articlesAudited: 0, articlesFromSource: 0, skipped: 0, buckets: {},
     llm: { ok: 0, failed: 0, skipped: 0, calls: 0, costUsd: 0, estimatedCostUsd: 0 },
     performance: {}, reconciliation: {},
+    gsc: summarizeGscGroups([]),
   };
 }
 
@@ -196,16 +205,20 @@ function countBy(obj, key) {
   obj[k] = (obj[k] || 0) + 1;
 }
 
-function buildSiteGroupRows({ db, batchId, siteId, newResults, taxonomyFlags }) {
+function buildSiteGroupRows({ db, batchId, siteId, newResults, taxonomyFlags, topPositionMax = 10 }) {
   // Gabungkan artikel lama (resume batch yang sama) + hasil baru agar agregat selalu lengkap.
   const union = new Map();
   if (db) {
-    const rows = db.all('SELECT wp_post_id, title, total_score, action_bucket, priority, intent, cohort_week, cohort_month, cluster_id, cluster_label, categories_json, canonical_target FROM audited_articles WHERE batch_id = ? AND site_id = ?', [batchId, siteId]);
+    const rows = db.all('SELECT wp_post_id, title, total_score, action_bucket, priority, intent, cohort_week, cohort_month, cluster_id, cluster_label, categories_json, canonical_target, gsc_group, regenerate, layer3_json FROM audited_articles WHERE batch_id = ? AND site_id = ?', [batchId, siteId]);
     for (const r of rows) {
+      const l3 = parseJsonSafe(r.layer3_json, {});
+      const gscGroup = r.gsc_group || l3?.performance?.index?.gscGroup || l3?.gsc?.gscGroup || 'unknown';
+      const regenerate = r.regenerate !== null && r.regenerate !== undefined ? Boolean(Number(r.regenerate)) : Boolean(l3?.gsc?.regenerate);
       union.set(r.wp_post_id, {
         wpPostId: r.wp_post_id, title: r.title, totalScore: r.total_score, bucket: r.action_bucket, priority: r.priority,
         intent: r.intent, cohortWeek: r.cohort_week, cohortMonth: r.cohort_month, clusterId: r.cluster_id, clusterLabel: r.cluster_label,
-        categories: JSON.parse(r.categories_json || '[]'), canonicalTarget: r.canonical_target,
+        categories: parseJsonSafe(r.categories_json, []), canonicalTarget: r.canonical_target,
+        gscGroup, gscGroupLabel: gscGroupLabel(gscGroup, topPositionMax), regenerate,
       });
     }
   }
@@ -214,6 +227,9 @@ function buildSiteGroupRows({ db, batchId, siteId, newResults, taxonomyFlags }) 
       wpPostId: r.wpPostId, title: r.title, totalScore: r.totalScore, bucket: r.actionBucket, priority: r.priority,
       intent: r.intent, cohortWeek: r.cohortWeek, cohortMonth: r.cohortMonth, clusterId: r.clusterId, clusterLabel: r.clusterLabel,
       categories: r.categories, canonicalTarget: r.canonicalTarget,
+      gscGroup: r.gscGroup || r.gsc?.gscGroup || 'unknown',
+      gscGroupLabel: r.gsc?.gscGroupLabel || gscGroupLabel(r.gscGroup || 'unknown', topPositionMax),
+      regenerate: Boolean(r.regenerate),
     });
   }
   return buildGroupRows([...union.values()], { siteId, taxonomyFlags });
@@ -326,6 +342,7 @@ async function runAudit(options = {}, deps = {}) {
       siteId: site.id, siteName: site.name, url: site.url, status: 'ok', error: null, window: null,
       articlesFromSource: 0, articlesAudited: 0, avgScore: null, buckets: {},
       skipped: [], llm: { ok: 0, failed: 0, skipped: 0 }, reconciliation: null, performance: null,
+      gsc: summarizeGscGroups([]),
     };
     siteStats.push(siteStat);
     let source = null;
@@ -420,14 +437,22 @@ async function runAudit(options = {}, deps = {}) {
         categories: a.categories || [], tags: a.tags || [], publishedAt: a.publishedAt,
       })), { config });
 
-      // Layer 3 performa (opsional)
-      const perf = await collectPerformance({
-        site,
-        articles: ing.posts.map((a) => ({ wpPostId: a.wpPostId, url: a.url, finalUrl: pages.get(a.wpPostId)?.finalUrl || a.url })),
-        config, env, fetchImpl: deps.fetchImpl || null, logger, now,
-        skipReason: dryRun ? 'Dry-run: Layer 3 tidak dihubungi' : (options.skipPerformance ? 'Dinonaktifkan oleh opsi' : null),
-      });
-      siteStat.performance = { status: perf.status, gsc: perf.gsc, ga4: perf.ga4, error: perf.error };
+      // Layer 3 performa (opsional): URL Inspection + Search Analytics GSC + GA4.
+      // Mode fixtures dengan performance.json memakai data GSC palsu (tanpa jaringan) agar
+      // pengelompokan terindex atas/bawah/tidak terindex bisa didemokan tanpa kredensial Google.
+      const perfArticles = ing.posts.map((a) => ({ wpPostId: a.wpPostId, url: a.url, finalUrl: pages.get(a.wpPostId)?.finalUrl || a.url }));
+      const fixturePerfData = site.isFixture && source && source.performance && typeof source.performance === 'object'
+        ? source.performance : null;
+      let perf;
+      if (fixturePerfData && !options.skipPerformance && config.performance?.enabled !== false) {
+        perf = buildFixturePerformance({ site, articles: perfArticles, fixtureData: fixturePerfData });
+      } else {
+        perf = await collectPerformance({
+          site, articles: perfArticles, config, env, fetchImpl: deps.fetchImpl || null, logger, now,
+          skipReason: dryRun ? 'Dry-run: Layer 3 tidak dihubungi' : (options.skipPerformance ? 'Dinonaktifkan oleh opsi' : null),
+        });
+      }
+      siteStat.performance = { status: perf.status, gsc: perf.gsc, ga4: perf.ga4, error: perf.error, source: perf.source || 'live' };
 
       // Layer 1 + Layer 2 + skor per artikel
       const siteResults = [];
@@ -500,9 +525,17 @@ async function runAudit(options = {}, deps = {}) {
           source: generator.source || 'none',
         };
         const perfEntry = perf.byArticle[id] || null;
+        // Klasifikasi GSC: terindex atas / terindex bawah / tidak terindex / belum diketahui
+        // + keputusan regenerate (tulis ulang lalu ajukan index ulang).
+        const gsc = classifyPerformance(perfEntry, config);
         const performance = {
-          status: perfEntry ? (perfEntry.gsc?.status === 'ok' || perfEntry.ga4?.status === 'ok' ? 'ok' : perf.status) : perf.status,
-          overall: perf.status, gsc: perfEntry?.gsc || null, ga4: perfEntry?.ga4 || null,
+          status: articlePerformanceStatus(perfEntry, perf),
+          overall: perf.status,
+          source: perf.source || 'live',
+          gscStatus: gsc.gscStatus,
+          index: gsc,
+          gsc: perfEntry?.gsc || null,
+          ga4: perfEntry?.ga4 || null,
         };
 
         let comparison = null;
@@ -542,14 +575,16 @@ async function runAudit(options = {}, deps = {}) {
           clusterId: g.clusterId, clusterLabel: g.clusterLabel,
           layer1, layer2: { status: layer2.status, data: layer2.data || null, error: layer2.error || null, usage: layer2.usage, estimated: Boolean(layer2.estimated) },
           layer2Data,
-          layer3: { reconciliation: { status: recInfo.status, kinds: recInfo.kinds || [], generatorArticleId: recInfo.generatorArticleId ?? null, detail: recInfo.detail ?? null, source: generator.source || 'none', error: generator.error || null }, generator: generatorInfo, performance, comparison, taxonomyFlags },
+          layer3: { reconciliation: { status: recInfo.status, kinds: recInfo.kinds || [], generatorArticleId: recInfo.generatorArticleId ?? null, detail: recInfo.detail ?? null, source: generator.source || 'none', error: generator.error || null }, generator: generatorInfo, performance, gsc, comparison, taxonomyFlags },
           reconciliation: { status: recInfo.status, kinds: recInfo.kinds || [], generatorArticleId: recInfo.generatorArticleId ?? null, detail: recInfo.detail ?? null, source: generator.source || 'none', error: generator.error || null },
-          generator: generatorInfo, performance, comparison, taxonomyFlags,
+          generator: generatorInfo, performance, gsc, comparison, taxonomyFlags,
+          gscGroup: gsc.gscGroup, gscGroupLabel: gsc.gscGroupLabel, indexStatus: gsc.indexStatus,
+          regenerate: gsc.regenerate, regenerateRank: gsc.regenerateRank, regenerateReason: gsc.regenerateReason,
           scores: { total: combined.total, areas: combined.areas, detail: combined.detail, layer1: combined.layer1, layer2: combined.layer2, reasons: decision.reasons },
           totalScore: combined.total, bucket: decision.bucket, priority: decision.priority, effort: decision.effort,
           reasons: decision.reasons, canonicalTarget: null,
           overlapMax: overlapState.max, overlapKind: overlapState.kind, overlapState,
-          llmStatus: layer2.status, performanceStatus: perf.status, createdAt: nowIso(),
+          llmStatus: layer2.status, performanceStatus: performance.status, createdAt: nowIso(),
         };
         siteResults.push(result);
       }
@@ -578,6 +613,7 @@ async function runAudit(options = {}, deps = {}) {
       }
       const siteScores = siteResults.map((r) => r.totalScore).filter((v) => Number.isFinite(v));
       siteStat.avgScore = siteScores.length ? round(siteScores.reduce((a, b) => a + b, 0) / siteScores.length, 1) : null;
+      siteStat.gsc = summarizeGscGroups(siteResults);
 
       // Persistensi (idempoten per batch_id + site_id + wp_post_id)
       if (db && !dryRun) {
@@ -594,8 +630,8 @@ async function runAudit(options = {}, deps = {}) {
                 cohort_week, cohort_month, intent, intent_confidence, cluster_id, cluster_label,
                 layer1_json, layer2_json, layer3_json, scores_json, total_score, action_bucket, priority, effort,
                 overlap_max, overlap_kind, canonical_target, top_issues_json, recommendations_json,
-                llm_status, performance_status, created_at
-              ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+                llm_status, performance_status, gsc_group, index_status, regenerate, created_at
+              ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
             [
               batchId, site.id, site.sourceLabel, r.wpPostId, r.url, r.slug, r.title, r.publishedAt, r.modifiedAt, r.author,
               JSON.stringify(r.categories), JSON.stringify(r.tags), r.keyword, r.metaTitle, r.metaDescription, r.contentHtml, r.contentText, r.contentHash, r.wordCount,
@@ -606,7 +642,7 @@ async function runAudit(options = {}, deps = {}) {
               JSON.stringify({ total: r.scores.total, areas: r.scores.areas, detail: r.scores.detail, reasons: r.scores.reasons, mergeInfo: r.mergeInfo || null, canonicalRole: r.canonicalRole || null }),
               r.totalScore, r.actionBucket, r.priority, r.effort,
               r.overlapMax, r.overlapKind, r.canonicalTarget, JSON.stringify(r.topIssues), JSON.stringify(r.recommendations),
-              r.llmStatus, r.performanceStatus, r.createdAt,
+              r.llmStatus, r.performanceStatus, r.gscGroup || 'unknown', r.indexStatus || 'unknown', r.regenerate ? 1 : 0, r.createdAt,
             ]);
 
             for (const c of r.layer1.checks) {
@@ -645,7 +681,10 @@ async function runAudit(options = {}, deps = {}) {
             [batchId, site.id, f.wpPostId ?? null, f.generatorArticleId ?? null, f.kind, f.detail || '', f.url || '']);
           }
           // Grup agregat (semua artikel batch untuk situs ini)
-          const groupRows = buildSiteGroupRows({ db, batchId, siteId: site.id, newResults: siteResults, taxonomyFlags: grouped.taxonomy.siteFlags || [] });
+          const groupRows = buildSiteGroupRows({
+            db, batchId, siteId: site.id, newResults: siteResults, taxonomyFlags: grouped.taxonomy.siteFlags || [],
+            topPositionMax: Number(config.performance?.topPositionMax ?? 10),
+          });
           for (const gr of groupRows) {
             db.run('DELETE FROM audit_groups WHERE batch_id = ? AND site_id = ? AND group_type = ? AND group_key = ?', [batchId, site.id, gr.groupType, gr.groupKey]);
             db.run(`INSERT INTO audit_groups (batch_id, group_type, group_key, group_label, site_id, count, avg_score, meta_json)
@@ -676,7 +715,7 @@ async function runAudit(options = {}, deps = {}) {
       totals.llm.costUsd = llmState.costUsd;
       totals.llm.estimatedCostUsd = llmState.estimatedCostUsd;
 
-      logger.info(`[${site.id}] Diaudit ${siteResults.length} artikel | rata-rata skor ${siteStat.avgScore} | bucket ${Object.entries(siteStat.buckets).map(([k, v]) => `${k}=${v}`).join(', ')} | rekonsiliasi=${recon.status}${recon.findings.length ? ` (${recon.findings.length} temuan)` : ''} | LLM ok=${siteStat.llm.ok} gagal=${siteStat.llm.failed} lewat=${siteStat.llm.skipped}`);
+      logger.info(`[${site.id}] Diaudit ${siteResults.length} artikel | rata-rata skor ${siteStat.avgScore} | bucket ${Object.entries(siteStat.buckets).map(([k, v]) => `${k}=${v}`).join(', ')} | GSC ${GSC_GROUP_ORDER.map((g) => `${g}=${siteStat.gsc.groups[g] || 0}`).join(', ')} (regenerate=${siteStat.gsc.regenerate.total}) | rekonsiliasi=${recon.status}${recon.findings.length ? ` (${recon.findings.length} temuan)` : ''} | LLM ok=${siteStat.llm.ok} gagal=${siteStat.llm.failed} lewat=${siteStat.llm.skipped}`);
     } catch (err) {
       siteStat.status = 'error';
       siteStat.error = err.message || String(err);
@@ -689,6 +728,7 @@ async function runAudit(options = {}, deps = {}) {
   const avgScore = scoreAll.length ? round(scoreAll.reduce((a, b) => a + b, 0) / scoreAll.length, 1) : null;
   totals.avgScore = avgScore;
   totals.articlesAudited = allResults.length;
+  totals.gsc = summarizeGscGroups(allResults);
   const stats = {
     totals, avgScore, llm: { ...totals.llm },
     sites: siteStats, skipped: allSkipped, errors: runErrors,

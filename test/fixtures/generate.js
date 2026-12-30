@@ -222,7 +222,7 @@ ${footer}
 // ---------------------------------------------------------------------------
 
 function writeSiteFixture(data, targetDir, { now = new Date() } = {}) {
-  const { site, categories = [], tags = [], media = [], articles = [], ghostRows = [] } = data;
+  const { site, categories = [], tags = [], media = [], articles = [], ghostRows = [], gsc = {} } = data;
   const dir = path.resolve(targetDir);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -234,6 +234,7 @@ function writeSiteFixture(data, targetDir, { now = new Date() } = {}) {
   const posts = [];
   const exportRows = [];
   const mediaBySlug = new Map();
+  const performanceByPath = {};
 
   for (const spec of articles) {
     const published = atDaysAgo(now, spec.daysAgo, 3, spec.minute || 0);
@@ -243,6 +244,10 @@ function writeSiteFixture(data, targetDir, { now = new Date() } = {}) {
     const pageUrl = `${site.url}/${spec.slug}/`;
     const imageUrl = `${site.url}${spec.image || mediaPathFor(spec.slug, '-og')}`;
     const ctx = { site, pageUrl, imageUrl, publishedIso, modifiedIso };
+
+    // Data GSC fixture opsional per artikel: { inspect: {...}, search: {...} }.
+    const gscSpec = gsc[spec.id] || spec.gsc;
+    if (gscSpec) performanceByPath[`/${spec.slug}/`] = gscSpec;
 
     const html = renderPageHtml(spec, ctx);
     const liveFile = `live/${spec.slug}.html`;
@@ -363,9 +368,10 @@ function writeSiteFixture(data, targetDir, { now = new Date() } = {}) {
   writeJson(path.join(dir, 'tags.json'), tags);
   writeJson(path.join(dir, 'media.json'), media);
   writeJson(path.join(dir, 'generator-export.json'), { exported_at: now.toISOString(), site: site.id, articles: exportRows });
+  writeJson(path.join(dir, 'performance.json'), { generated_at: now.toISOString(), site: site.id, windowDays: 28, byPath: performanceByPath });
 
   return {
-    dir, site: siteJson, posts: posts.length, exportRows: exportRows.length, media: media.length,
+    dir, site: siteJson, posts: posts.length, exportRows: exportRows.length, media: media.length, gscEntries: Object.keys(performanceByPath).length,
   };
 }
 

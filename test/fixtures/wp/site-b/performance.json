@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-29T05:00:00.000Z",
+  "site": "site-b",
+  "windowDays": 28,
+  "byPath": {
+    "/digital-marketing-agency/": {
+      "inspect": {
+        "verdict": "PASS",
+        "coverageState": "Submitted and indexed",
+        "indexingState": "INDEXING_ALLOWED",
+        "lastCrawlTime": "2026-12-20T03:00:00Z"
+      },
+      "search": {
+        "clicks": 58,
+        "impressions": 990,
+        "ctr": 0.0586,
+        "position": 2.4
+      }
+    },
+    "/jasa-desain-logo/": {
+      "inspect": {
+        "verdict": "FAIL",
+        "coverageState": "Crawled - currently not indexed",
+        "indexingState": "INDEXING_ALLOWED",
+        "lastCrawlTime": "2026-12-18T03:00:00Z"
+      },
+      "search": {
+        "clicks": 0,
+        "impressions": 0,
+        "ctr": 0,
+        "position": 0
+      }
+    },
+    "/harga-digital-marketing-umkm/": {
+      "inspect": {
+        "verdict": "PASS",
+        "coverageState": "Submitted and indexed",
+        "indexingState": "INDEXING_ALLOWED",
+        "lastCrawlTime": "2026-12-21T03:00:00Z"
+      },
+      "search": {
+        "clicks": 4,
+        "impressions": 310,
+        "ctr": 0.0129,
+        "position": 14.2
+      }
+    }
+  }
+}

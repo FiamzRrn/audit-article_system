@@ -194,7 +194,14 @@
   },
   "performance": {
     "enabled": true,
-    "windowDays": 28
+    "windowDays": 28,
+    "inspectIndexStatus": true,
+    "topPositionMax": 10,
+    "minImpressions": 1,
+    "regenerate": {
+      "notIndexed": true,
+      "bottom": true
+    }
   },
   "reporting": {
     "topPriorities": 10
