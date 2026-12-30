@@ -353,7 +353,15 @@ function createDashboardApp({ db, config = {} } = {}) {
     const offset = Math.max(0, Number.parseInt(q.offset, 10) || 0);
     const whereSql = where.join(' AND ');
     const total = Number((await db.get(`SELECT COUNT(*) AS n FROM audited_articles WHERE ${whereSql}`, params))?.n || 0);
-    const rows = await db.all(`SELECT * FROM audited_articles WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`, [...params, limit, offset]);
+    // Pilih hanya kolom yang dibutuhkan daftar artikel (hindari content_html/content_text/layer1_json yang besar).
+    const listColumns = `site_id, wp_post_id, url, title, slug, keyword, published_at, word_count, total_score,
+      scores_json, action_bucket, priority, effort, intent, intent_confidence, cluster_id, cluster_label,
+      cohort_week, cohort_month, overlap_max, overlap_kind, canonical_target, llm_status, performance_status,
+      layer3_json, top_issues_json, categories_json, source_label, gsc_group, index_status, regenerate`;
+    const rows = await db.all(
+      `SELECT ${listColumns} FROM audited_articles WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+      [...params, limit, offset]
+    );
     res.json({ batchId: batch.batchId, total, limit, offset, articles: rows.map(mapArticleSummary) });
   }));
 

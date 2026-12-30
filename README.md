@@ -170,16 +170,20 @@ Dashboard sudah mendukung **Supabase Postgres** secara otomatis saat `DATABASE_U
 
 1. **Buat tabel di Supabase**: jalankan [supabase/migrations/001_audit_schema.sql](supabase/migrations/001_audit_schema.sql) dan [supabase/migrations/002_gsc_columns.sql](supabase/migrations/002_gsc_columns.sql) di Supabase SQL Editor (atau biarkan `sync-db` menjalankan semua migrasi otomatis).
 2. **Set Environment Variables di Vercel Project Settings**:
-   - `DATABASE_URL` — connection string Supabase Postgres (disarankan pakai Session/Transaction Pooler untuk serverless).
+   - `DATABASE_URL` — **wajib memakai Connection Pooler Supabase** (IPv4), bukan host direct `db.<ref>.supabase.co` yang hanya IPv6 dan akan gagal di Vercel dengan `ENOTFOUND` / `ENETUNREACH`. Ambil dari **Supabase → Connect → Connection pooling** (mode Transaction, port `6543`), formatnya:
+     ```text
+     postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require
+     ```
+     Pastikan region pooler cocok dengan region project (mis. `aws-0-ap-southeast-1` atau `aws-1-eu-west-1`; cek di dashboard Supabase bila ragu).
    - `DATABASE_SSL` — `true` (default).
    - Pastikan **Node.js Version = `22.x`**.
 3. **Sinkronkan hasil batch dari lokal ke Supabase**:
    ```bash
    node src/cli.js sync-db
    # atau hanya satu batch tertentu:
-   node src/cli.js sync-db --batch <batch_id>
+   node src/cli.js sync-db --batch-id <batch_id>
    ```
-   Perintah ini idempotent (aman dijalankan ulang setelah batch baru) dan menyertakan kolom GSC (`gsc_group`, `index_status`, `regenerate`).
+   Perintah ini idempotent (aman dijalankan ulang setelah batch baru) dan menyertakan kolom GSC (`gsc_group`, `index_status`, `regenerate`). Setelah mengubah `DATABASE_URL` di Vercel, lakukan **Redeploy** agar environment baru terbaca.
 
 ---
 

@@ -65,15 +65,29 @@
     toastTimer = setTimeout(() => el.toast.classList.remove('show'), 3600);
   }
 
+  const API_TIMEOUT_MS = 25000;
+
   async function api(path) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), API_TIMEOUT_MS) : null;
     let res;
+    let text = '';
     try {
-      res = await fetch(path, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      res = await fetch(path, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined,
+      });
+      text = await res.text();
     } catch (err) {
+      if (err && (err.name === 'AbortError' || (controller && controller.signal.aborted))) {
+        throw new Error(`Permintaan melebihi batas waktu ${Math.round(API_TIMEOUT_MS / 1000)} detik. Server belum merespons; coba lagi.`);
+      }
       throw new Error(`Tidak dapat terhubung ke server dashboard: ${err.message || err}`);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
     let body = null;
-    const text = await res.text();
     try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
     if (!res.ok) {
       const msg = body && body.error ? body.error : `HTTP ${res.status} untuk ${path}`;

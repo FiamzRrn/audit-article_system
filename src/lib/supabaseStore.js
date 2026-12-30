@@ -4,8 +4,14 @@ const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
 const { PROJECT_ROOT } = require('./env');
+const { defaultLogger } = require('./logger');
 
 const MIGRATIONS_DIR = path.join(PROJECT_ROOT, 'supabase', 'migrations');
+
+function positiveInt(value, fallback) {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
 
 function toPostgresSql(sql) {
   let pos = 0;
@@ -21,12 +27,19 @@ function openSupabaseDb(explicitUrl) {
   if (!connectionString) {
     throw new Error('DATABASE_URL belum diset. Isi connection string Supabase Postgres di .env atau environment Vercel.');
   }
+  const queryTimeoutMs = positiveInt(process.env.DATABASE_QUERY_TIMEOUT_MS, 15000);
   const pool = new Pool({
     connectionString,
     ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
     max: Number(process.env.DATABASE_POOL_MAX || 5),
     idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 15000,
+    query_timeout: queryTimeoutMs,
+    statement_timeout: queryTimeoutMs,
+  });
+  // Cegah proses crash karena error koneksi idle (mis. pooler menutup koneksi saat serverless dibekukan).
+  pool.on('error', (err) => {
+    defaultLogger.warn('Koneksi idle Postgres bermasalah:', err?.message || err);
   });
 
   return {

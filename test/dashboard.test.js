@@ -62,6 +62,15 @@ test('aset statis dashboard tersaji: index, css, dan empat file JS UI', async ()
   assert.match(css.headers.get('content-type') || '', /text\/css/);
 });
 
+test('frontend api() punya timeout AbortController dan pesan error yang jelas (bukan spinner selamanya)', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'dashboard', 'ui', 'app.js'), 'utf8');
+  assert.match(src, /new AbortController\(\)/);
+  assert.match(src, /API_TIMEOUT_MS\s*=\s*25000/);
+  assert.match(src, /Permintaan melebihi batas waktu/);
+  assert.match(src, /signal:\s*controller \? controller\.signal : undefined/);
+  assert.match(src, /data-retry="articles"/);
+});
+
 test('/api/health, /api/batches, /api/sites: bentuk respons sesuai kontrak UI', async () => {
   const h = await getJson(`${dash.url}/api/health`);
   assert.equal(h.res.status, 200);
