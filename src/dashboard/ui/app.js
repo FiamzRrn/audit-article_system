@@ -169,7 +169,7 @@
   async function loadSummary() {
     if (!state.batchId) return;
     const seq = ++state.seq.summary;
-    $('#overview-content').innerHTML = U.loadingState('Memuat ringkasan batch…');
+    $('#overview-content').innerHTML = U.skeletonOverview('Memuat ringkasan batch…');
     try {
       const summary = await api(API.summary(state.batchId));
       if (seq !== state.seq.summary) return;
@@ -213,10 +213,10 @@
     if (tab === 'overlaps' && state.batchId && !state.overlapsLoaded) loadOverlaps();
     if (tab === 'reconciliation' && state.batchId && !state.reconLoaded) loadReconciliation();
     if (tab === 'taxonomy') {
-      container('taxonomy').innerHTML = state.summary ? V.renderTaxonomy(state.summary) : U.loadingState();
+      container('taxonomy').innerHTML = state.summary ? V.renderTaxonomy(state.summary) : U.skeletonList('Memuat ringkasan batch…', 4);
     }
     if (tab === 'groups') {
-      container('groups').innerHTML = state.summary ? V.renderGroups(state.summary) : U.loadingState();
+      container('groups').innerHTML = state.summary ? V.renderGroups(state.summary) : U.skeletonList('Memuat ringkasan batch…', 4);
     }
   }
 
@@ -294,7 +294,7 @@
   async function loadArticles() {
     if (!state.batchId) return;
     const seq = ++state.seq.articles;
-    el.articlesTable.innerHTML = U.loadingState('Memuat artikel…');
+    el.articlesTable.innerHTML = U.skeletonArticles('Memuat artikel…');
     el.articlesTable.style.background = 'transparent';
     try {
       const data = await api(`${API.articles(state.batchId)}?${buildQuery()}`);
@@ -321,7 +321,7 @@
     if (!state.batchId) return;
     const seq = ++state.seq.overlaps;
     const c = container('overlaps');
-    c.innerHTML = U.loadingState('Memuat pasangan kanibal…');
+    c.innerHTML = U.skeletonList('Memuat pasangan kanibal…', 4);
     try {
       const data = await api(API.overlaps(state.batchId));
       if (seq !== state.seq.overlaps) return;
@@ -337,7 +337,7 @@
     if (!state.batchId) return;
     const seq = ++state.seq.recon;
     const c = container('reconciliation');
-    c.innerHTML = U.loadingState('Memuat rekonsiliasi generator…');
+    c.innerHTML = U.skeletonList('Memuat rekonsiliasi generator…', 5);
     try {
       const data = await api(API.recon(state.batchId));
       if (seq !== state.seq.recon) return;
@@ -364,7 +364,7 @@
     if (!state.batchId || !siteId || !wpPostId) return;
     const seq = ++state.seq.detail;
     openModalShell('Memuat artikel…', `${siteId} · #${wpPostId}`);
-    el.detail.innerHTML = U.loadingState('Memuat detail audit…');
+    el.detail.innerHTML = U.skeletonDetail('Memuat detail audit…');
     try {
       const data = await api(API.article(state.batchId, siteId, wpPostId));
       if (seq !== state.seq.detail) return;
@@ -470,6 +470,8 @@
   }
 
   async function init() {
+    const overviewEl = $('#overview-content');
+    if (overviewEl) overviewEl.innerHTML = U.skeletonOverview('Memuat batch…');
     bindEvents();
     const hashTab = (location.hash || '').replace(/^#/, '');
     if (TABS.includes(hashTab)) {

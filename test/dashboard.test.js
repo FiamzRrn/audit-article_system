@@ -71,6 +71,47 @@ test('frontend api() punya timeout AbortController dan pesan error yang jelas (b
   assert.match(src, /data-retry="articles"/);
 });
 
+test('loading dashboard memakai skeleton (bukan spinner) untuk ringkasan, artikel, tab lain, dan detail', async () => {
+  const root = path.join(__dirname, '..', 'src', 'dashboard', 'ui');
+  const uiSrc = fs.readFileSync(path.join(root, 'ui.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+  for (const fn of ['skeletonOverview', 'skeletonArticles', 'skeletonList', 'skeletonDetail']) {
+    assert.match(uiSrc, new RegExp(`function ${fn}\\(`), `${fn} tersedia`);
+  }
+  assert.match(uiSrc, /sk-line/);
+  assert.match(css, /\.sk-line\s*\{/);
+  assert.match(css, /@keyframes sk-shimmer/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(appSrc, /U\.skeletonOverview\('Memuat ringkasan batch…'\)/);
+  assert.match(appSrc, /U\.skeletonArticles\('Memuat artikel…'\)/);
+  assert.match(appSrc, /U\.skeletonDetail\('Memuat detail audit…'\)/);
+  assert.match(appSrc, /U\.skeletonList\('Memuat pasangan kanibal…'/);
+  assert.doesNotMatch(appSrc, /U\.loadingState/, 'app.js tidak lagi memanggil loadingState spinner');
+  assert.doesNotMatch(html, /class="spinner"/, 'placeholder awal tidak memakai spinner');
+  assert.match(html, /sk-overview/);
+
+  // Render helper skeleton lewat VM (tanpa DOM) untuk memastikan markup valid dan punya aria-busy.
+  const vm = require('vm');
+  const sandbox = { window: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(uiSrc, sandbox, { filename: 'ui.js' });
+  const U = sandbox.window.AuditUI;
+  for (const [name, htmlOut] of [
+    ['overview', U.skeletonOverview('Memuat ringkasan batch…')],
+    ['articles', U.skeletonArticles('Memuat artikel…')],
+    ['list', U.skeletonList('Memuat pasangan kanibal…', 3)],
+    ['detail', U.skeletonDetail('Memuat detail audit…')],
+  ]) {
+    assert.match(htmlOut, /aria-busy="true"/, `${name} aria-busy`);
+    assert.match(htmlOut, /class="sk-line/, `${name} berisi sk-line`);
+    assert.match(htmlOut, /sr-only/, `${name} punya teks sr-only`);
+    assert.doesNotMatch(htmlOut, /spinner/, `${name} tanpa spinner`);
+  }
+});
+
 test('/api/health, /api/batches, /api/sites: bentuk respons sesuai kontrak UI', async () => {
   const h = await getJson(`${dash.url}/api/health`);
   assert.equal(h.res.status, 200);

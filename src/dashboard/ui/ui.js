@@ -178,8 +178,93 @@
     return `<div class="bar-row"><div class="bar-label" title="${esc(label)}">${esc(label)}</div><div class="bar-track"><div class="bar-fill ${esc(cls || '')}" style="width:${pct}%"></div></div><div class="bar-val">${esc(fmtAreaScore(n))}</div></div>`;
   }
 
+  function skLine(width, height, cls) {
+    const style = [width ? `width:${width}` : '', height ? `height:${height}px` : ''].filter(Boolean).join(';');
+    return `<span class="sk-line${cls ? ` ${cls}` : ''}"${style ? ` style="${style}"` : ''}></span>`;
+  }
+
+  function skWrap(text, body, cls) {
+    return `<div class="skeleton${cls ? ` ${cls}` : ''}" role="status" aria-live="polite" aria-busy="true"><span class="sr-only">${esc(text || 'Memuat…')}</span><div class="skeleton-body" aria-hidden="true">${body}</div></div>`;
+  }
+
+  function skeletonTable(headers, opts = {}) {
+    const rows = opts.rows === undefined ? 6 : opts.rows;
+    const cells = opts.cells || [];
+    const ths = headers.map((h) => `<th>${esc(h)}</th>`).join('');
+    const trs = Array.from({ length: rows }, (_, r) => `<tr>${headers.map((_, c) => {
+      const pattern = cells[c] || ['72%'];
+      const w = Array.isArray(pattern) ? pattern[r % pattern.length] : pattern;
+      return `<td>${skLine(w, 11)}</td>`;
+    }).join('')}</tr>`).join('');
+    return `<div class="table-wrap sk-table-wrap"><table class="sk-table"${opts.minWidth ? ` style="min-width:${opts.minWidth}"` : ''}><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+  }
+
+  function skeletonOverview(text) {
+    const kpis = Array.from({ length: 8 }, () => `<div class="kpi sk-kpi">${skLine('48%', 11)}${skLine('58%', 30)}${skLine('82%', 10)}</div>`).join('');
+    const legendCard = (rows) => `<div class="card sk-card">
+      <div class="sk-between">${skLine('42%', 14)}${skLine('20%', 10)}</div>
+      ${skLine('100%', 10, 'sk-pill')}
+      <div class="sk-legend">${Array.from({ length: rows }, (_, i) => `<div class="sk-legend-row"><span class="sk-dot"></span>${skLine(i % 2 ? '44%' : '62%', 10)}</div>`).join('')}</div>
+    </div>`;
+    const barCard = `<div class="card sk-card">
+      <div class="sk-between">${skLine('38%', 14)}${skLine('24%', 10)}</div>
+      ${Array.from({ length: 5 }, (_, i) => `<div class="sk-bar-row">${skLine('28%', 11)}${skLine(`${100 - i * 14}%`, 7, 'sk-bar')}${skLine('34px', 10)}</div>`).join('')}
+    </div>`;
+    const infoCard = `<div class="card sk-card">
+      <div class="sk-between">${skLine('34%', 14)}${skLine('16%', 10)}</div>
+      <div class="sk-kv">${Array.from({ length: 6 }, () => `<div>${skLine('42%', 9)}<div class="sk-gap"></div>${skLine('72%', 12)}</div>`).join('')}</div>
+    </div>`;
+    const table = skeletonTable(['#', 'Skor', 'Bucket', 'Prioritas', 'Artikel', 'Isu utama'], {
+      rows: 5,
+      minWidth: '720px',
+      cells: [
+        ['55%'], ['64%'], ['76%'], ['56%'],
+        ['92%', '70%', '84%', '62%', '78%'],
+        ['96%', '80%', '88%', '70%', '90%'],
+      ],
+    });
+    return skWrap(text, `
+      <div class="grid kpis">${kpis}</div>
+      <div class="grid cols-2 sk-overview-grid">${legendCard(4)}${legendCard(4)}${barCard}${barCard}${infoCard}</div>
+      <div class="section-title">${skLine('190px', 12)}</div>
+      ${table}
+    `, 'sk-overview');
+  }
+
+  function skeletonArticles(text) {
+    const headers = ['Skor', 'Artikel', 'Bucket', 'Index GSC', 'Prioritas', 'Area (T/O/C/G/Cl)', 'Keyword / intent', 'Kata', 'Klaster', 'Overlap', 'Isu utama'];
+    return skWrap(text, skeletonTable(headers, {
+      rows: 7,
+      minWidth: '1100px',
+      cells: [
+        ['58%'], ['92%', '74%', '84%'], ['80%'], ['88%'], ['58%'], ['70%'],
+        ['86%', '66%'], ['46%'], ['78%'], ['52%'], ['92%', '72%'],
+      ],
+    }), 'sk-articles');
+  }
+
+  function skeletonList(text, rows = 4) {
+    const cards = Array.from({ length: rows }, () => `<div class="card sk-list-card">
+      <div class="sk-between">${skLine('28%', 14)}${skLine('12%', 11)}</div>
+      <div class="sk-lines">${skLine('100%', 11)}${skLine('78%', 11)}</div>
+      <div class="sk-legend-row">${skLine('18%', 10)}${skLine('18%', 10)}${skLine('18%', 10)}</div>
+    </div>`).join('');
+    return skWrap(text, `<div class="sk-list">${cards}</div>`, 'sk-list-wrap');
+  }
+
+  function skeletonDetail(text) {
+    const areas = Array.from({ length: 5 }, () => `<div class="area-card sk-area-card">${skLine('52%', 11)}${skLine('38%', 18)}${skLine('76%', 9)}</div>`).join('');
+    const checks = Array.from({ length: 4 }, () => `<div class="sk-check-card">${skLine('34%', 13)}${skLine('94%', 11)}${skLine('72%', 11)}</div>`).join('');
+    return skWrap(text, `
+      <div class="sk-detail-hero"><span class="sk-ring"></span><div class="sk-grow">${skLine('18%', 11)}${skLine('76%', 20)}${skLine('52%', 11)}${skLine('84%', 10)}</div></div>
+      <div class="area-grid">${areas}</div>
+      <div class="section-title">${skLine('170px', 12)}</div>
+      <div class="sk-detail-checks">${checks}</div>
+    `, 'sk-detail');
+  }
+
   function loadingState(text) {
-    return `<div class="state"><div class="spinner"></div><div>${esc(text || 'Memuat…')}</div></div>`;
+    return skeletonList(text || 'Memuat…', 3);
   }
 
   function emptyState(icon, title, sub) {
@@ -210,7 +295,8 @@
     esc, toNum, fmtScore, fmtAreaScore, fmtNum, fmtPct, fmtUsd, fmtDate, fmtDateShort,
     bucketClass, bucketBadge, bucketBadgeShort, priorityBadge, severityBadge,
     gscClass, gscBadge, gscLabel,
-    scoreClass, scoreChip, scoreColor, areaBars, barRow, loadingState, emptyState, errorState,
-    debounce, truncate,
+    scoreClass, scoreChip, scoreColor, areaBars, barRow,
+    skeletonOverview, skeletonArticles, skeletonList, skeletonDetail,
+    loadingState, emptyState, errorState, debounce, truncate,
   };
 })();

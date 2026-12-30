@@ -50,7 +50,25 @@
     <!-- OVERVIEW -->
     <section class="tab-panel active" id="tab-overview" role="tabpanel">
       <div id="overview-content">
-        <div class="state"><div class="spinner"></div><div>Memuat ringkasan batch…</div></div>
+        <div class="skeleton sk-overview" role="status" aria-live="polite" aria-busy="true">
+          <span class="sr-only">Memuat ringkasan batch…</span>
+          <div class="skeleton-body" aria-hidden="true">
+            <div class="grid kpis">
+              <div class="kpi sk-kpi"><span class="sk-line" style="width:48%;height:11px"></span><span class="sk-line" style="width:58%;height:30px"></span><span class="sk-line" style="width:82%;height:10px"></span></div>
+              <div class="kpi sk-kpi"><span class="sk-line" style="width:48%;height:11px"></span><span class="sk-line" style="width:58%;height:30px"></span><span class="sk-line" style="width:82%;height:10px"></span></div>
+              <div class="kpi sk-kpi"><span class="sk-line" style="width:48%;height:11px"></span><span class="sk-line" style="width:58%;height:30px"></span><span class="sk-line" style="width:82%;height:10px"></span></div>
+              <div class="kpi sk-kpi"><span class="sk-line" style="width:48%;height:11px"></span><span class="sk-line" style="width:58%;height:30px"></span><span class="sk-line" style="width:82%;height:10px"></span></div>
+              <div class="kpi sk-kpi"><span class="sk-line" style="width:48%;height:11px"></span><span class="sk-line" style="width:58%;height:30px"></span><span class="sk-line" style="width:82%;height:10px"></span></div>
+              <div class="kpi sk-kpi"><span class="sk-line" style="width:48%;height:11px"></span><span class="sk-line" style="width:58%;height:30px"></span><span class="sk-line" style="width:82%;height:10px"></span></div>
+              <div class="kpi sk-kpi"><span class="sk-line" style="width:48%;height:11px"></span><span class="sk-line" style="width:58%;height:30px"></span><span class="sk-line" style="width:82%;height:10px"></span></div>
+              <div class="kpi sk-kpi"><span class="sk-line" style="width:48%;height:11px"></span><span class="sk-line" style="width:58%;height:30px"></span><span class="sk-line" style="width:82%;height:10px"></span></div>
+            </div>
+            <div class="grid cols-2 sk-overview-grid">
+              <div class="card sk-card"><div class="sk-between"><span class="sk-line" style="width:42%;height:14px"></span><span class="sk-line" style="width:20%;height:10px"></span></div><span class="sk-line sk-pill" style="width:100%;height:10px"></span><div class="sk-legend"><div class="sk-legend-row"><span class="sk-dot"></span><span class="sk-line" style="width:62%;height:10px"></span></div><div class="sk-legend-row"><span class="sk-dot"></span><span class="sk-line" style="width:44%;height:10px"></span></div><div class="sk-legend-row"><span class="sk-dot"></span><span class="sk-line" style="width:58%;height:10px"></span></div></div></div>
+              <div class="card sk-card"><div class="sk-between"><span class="sk-line" style="width:42%;height:14px"></span><span class="sk-line" style="width:20%;height:10px"></span></div><span class="sk-line sk-pill" style="width:100%;height:10px"></span><div class="sk-legend"><div class="sk-legend-row"><span class="sk-dot"></span><span class="sk-line" style="width:62%;height:10px"></span></div><div class="sk-legend-row"><span class="sk-dot"></span><span class="sk-line" style="width:44%;height:10px"></span></div><div class="sk-legend-row"><span class="sk-dot"></span><span class="sk-line" style="width:58%;height:10px"></span></div></div></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -109,28 +127,33 @@
         <div class="info" id="articles-info">—</div>
         <div class="info">Klik baris untuk melihat detail audit lengkap.</div>
       </div>
-      <div id="articles-table"><div class="state"><div class="spinner"></div><div>Memuat artikel…</div></div></div>
+      <div id="articles-table">
+        <div class="skeleton" role="status" aria-live="polite" aria-busy="true">
+          <span class="sr-only">Memuat artikel…</span>
+          <div class="skeleton-body" aria-hidden="true"><div class="sk-list"><div class="card sk-list-card"><div class="sk-between"><span class="sk-line" style="width:28%;height:14px"></span><span class="sk-line" style="width:12%;height:11px"></span></div><div class="sk-lines"><span class="sk-line" style="width:100%;height:11px"></span><span class="sk-line" style="width:78%;height:11px"></span></div></div><div class="card sk-list-card"><div class="sk-between"><span class="sk-line" style="width:28%;height:14px"></span><span class="sk-line" style="width:12%;height:11px"></span></div><div class="sk-lines"><span class="sk-line" style="width:100%;height:11px"></span><span class="sk-line" style="width:78%;height:11px"></span></div></div></div></div>
+        </div>
+      </div>
       <div class="pagination" id="pagination"></div>
     </section>
 
     <!-- OVERLAPS -->
     <section class="tab-panel" id="tab-overlaps" role="tabpanel">
-      <div id="overlaps-content"><div class="state"><div class="spinner"></div><div>Memuat pasangan kanibal…</div></div></div>
+      <div id="overlaps-content"></div>
     </section>
 
     <!-- RECONCILIATION -->
     <section class="tab-panel" id="tab-reconciliation" role="tabpanel">
-      <div id="recon-content"><div class="state"><div class="spinner"></div><div>Memuat rekonsiliasi generator…</div></div></div>
+      <div id="recon-content"></div>
     </section>
 
     <!-- TAXONOMY -->
     <section class="tab-panel" id="tab-taxonomy" role="tabpanel">
-      <div id="taxonomy-content"><div class="state"><div class="spinner"></div><div>Memuat flag taksonomi…</div></div></div>
+      <div id="taxonomy-content"></div>
     </section>
 
     <!-- GROUPS -->
     <section class="tab-panel" id="tab-groups" role="tabpanel">
-      <div id="groups-content"><div class="state"><div class="spinner"></div><div>Memuat grup…</div></div></div>
+      <div id="groups-content"></div>
     </section>
   </main>
 
@@ -145,9 +168,7 @@
         </div>
         <button class="icon-btn" type="button" data-close-modal aria-label="Tutup detail">✕</button>
       </div>
-      <div class="modal-body" id="article-detail">
-        <div class="state"><div class="spinner"></div><div>Memuat detail…</div></div>
-      </div>
+      <div class="modal-body" id="article-detail"></div>
     </div>
   </div>
 
