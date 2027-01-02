@@ -6,8 +6,10 @@ const { maskString } = require('../lib/logger');
 const { safeJsonParse, round, todayInTz, addDays } = require('../lib/util');
 
 const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
+const INDEXING_SCOPE = 'https://www.googleapis.com/auth/indexing';
 const API_BASE = 'https://www.googleapis.com/webmasters/v3';
 const INSPECT_API_BASE = 'https://searchconsole.googleapis.com/v1';
+const INDEXING_API_BASE = 'https://indexing.googleapis.com/v3';
 
 // Adapter Google Search Console (read-only). Status: not_connected | ok | error.
 class GscAdapter {
@@ -147,6 +149,31 @@ class GscAdapter {
     this._inspectCache.set(url, out);
     return out;
   }
+
+  async requestIndexing(url) {
+    if (!this.account) return { ok: false, status: 'not_connected', error: 'Kredensial service account Google belum diisi' };
+    if (this.account.error) return { ok: false, status: 'error', error: this.account.error };
+    const tokenRes = await getAccessToken({
+      clientEmail: this.account.clientEmail, privateKey: this.account.privateKey, scope: INDEXING_SCOPE,
+      fetchImpl: this.fetchImpl, now: this.now.getTime(),
+    });
+    if (!tokenRes.ok) return { ok: false, status: 'error', error: tokenRes.error };
+    const endpoint = `${INDEXING_API_BASE}/urlNotifications:publish`;
+    const res = await httpRequest(endpoint, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenRes.token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ url, type: 'URL_UPDATED' }),
+      timeoutMs: 15000,
+      retries: 2,
+      retryBaseMs: 800,
+      fetchImpl: this.fetchImpl || undefined,
+    });
+    const data = safeJsonParse(res.body, null);
+    if (!res.ok) {
+      return { ok: false, status: 'error', error: maskString(`Google Indexing API HTTP ${res.status}: ${data?.error?.message || res.error || ''}`) };
+    }
+    return { ok: true, status: 'ok', data };
+  }
 }
 
-module.exports = { GscAdapter, GSC_SCOPE };
+module.exports = { GscAdapter, GSC_SCOPE, INDEXING_SCOPE };

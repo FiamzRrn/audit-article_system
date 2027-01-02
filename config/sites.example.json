@@ -17,6 +17,15 @@
       "generatorDbEnv": "GENERATOR_DATABASE_URL",
       "generatorDbWebsiteIds": [],
       "generatorExportFile": "",
+      "regeneration": {
+        "enabled": false,
+        "table": "public.articles",
+        "wpPostIdColumn": "wp_post_id",
+        "statusColumn": "status",
+        "pendingStatus": "regeneration_pending",
+        "reasonColumn": "regeneration_reason",
+        "requestedAtColumn": "regeneration_requested_at"
+      },
       "gscSiteUrlEnv": "GSC_SITE_URL",
       "ga4PropertyIdEnv": "GA4_PROPERTY_ID",
       "enabled": false

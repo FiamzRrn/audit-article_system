@@ -10,6 +10,7 @@
     summary: (id) => `/api/batches/${encodeURIComponent(id)}/summary`,
     articles: (id) => `/api/batches/${encodeURIComponent(id)}/articles`,
     article: (id, site, post) => `/api/batches/${encodeURIComponent(id)}/articles/${encodeURIComponent(site)}/${encodeURIComponent(post)}`,
+    regenerate: (id, site, post) => `/api/batches/${encodeURIComponent(id)}/articles/${encodeURIComponent(site)}/${encodeURIComponent(post)}/regenerate`,
     overlaps: (id) => `/api/batches/${encodeURIComponent(id)}/overlaps`,
     recon: (id) => `/api/batches/${encodeURIComponent(id)}/reconciliation`,
   };
@@ -94,6 +95,18 @@
       throw new Error(msg);
     }
     return body;
+  }
+
+  async function postJson(path, body) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify(body || {}),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+    return data;
   }
 
   function panel(tab) { return document.getElementById(`tab-${tab}`); }
@@ -381,6 +394,27 @@
     }
   }
 
+  async function regenerateArticle(button) {
+    const siteId = button.dataset.site;
+    const wpPostId = button.dataset.post;
+    if (!state.batchId || !siteId || !wpPostId) return;
+    const confirmed = window.confirm(`Antrean regenerasi akan dikirim untuk artikel #${wpPostId}, lalu Google Indexing API akan diminta mengindeks ulang URL-nya. Lanjutkan?`);
+    if (!confirmed) return;
+    button.disabled = true;
+    button.textContent = 'Memproses…';
+    try {
+      const result = await postJson(API.regenerate(state.batchId, siteId, wpPostId), {});
+      const reindexMessage = result.reindex?.ok ? 'Permintaan re-index dikirim.' : `Permintaan re-index gagal: ${result.reindex?.error || 'tidak diketahui'}`;
+      toast(`Antrean regenerasi dibuat. ${reindexMessage}`, !result.reindex?.ok);
+      if (result.reindex?.ok) button.textContent = 'Antrean dibuat · re-index dikirim';
+      else button.textContent = 'Antrean dibuat · re-index gagal';
+    } catch (err) {
+      toast(err.message, true);
+      button.disabled = false;
+      button.textContent = 'Regenerasi + re-index';
+    }
+  }
+
   // ---------------------------------------------------------------- events
   function bindEvents() {
     el.batchSelect.addEventListener('change', () => {
@@ -454,6 +488,11 @@
       if (opener) {
         ev.preventDefault();
         openArticle(opener.dataset.site, opener.dataset.post);
+      }
+      const regenerate = ev.target.closest('[data-regenerate-article]');
+      if (regenerate) {
+        ev.preventDefault();
+        regenerateArticle(regenerate);
       }
     });
 

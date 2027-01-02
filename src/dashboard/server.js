@@ -5,6 +5,9 @@ const path = require('path');
 const { openAuditDb } = require('../lib/db');
 const { loadConfig } = require('../lib/config');
 const { safeJsonParse, round } = require('../lib/util');
+const { loadSitesConfig, resolveSite } = require('../lib/config');
+const { queueArticleRegeneration } = require('../ingestion/regeneration');
+const { GscAdapter } = require('../performance/googleSearchConsole');
 const {
   GSC_GROUPS, GSC_GROUP_ORDER, gscGroupLabel, summarizeGscGroups,
 } = require('../performance/indexStatus');
@@ -424,6 +427,52 @@ function createDashboardApp({ db, config = {} } = {}) {
         batchId: h.batch_id, totalScore: h.total_score, actionBucket: h.action_bucket,
         contentHash: h.content_hash, auditedAt: h.audited_at, batchStatus: h.batch_status,
       })),
+    });
+  }));
+
+  app.post('/api/batches/:id/articles/:siteId/:wpPostId/regenerate', wrapAsync(async (req, res) => {
+    const batch = await getBatchOr404(req, res);
+    if (!batch) return;
+    const wpPostId = Number(req.params.wpPostId);
+    const row = await db.get(
+      'SELECT url, title, regenerate FROM audited_articles WHERE batch_id = ? AND site_id = ? AND wp_post_id = ?',
+      [batch.batchId, req.params.siteId, wpPostId]
+    );
+    if (!row) {
+      res.status(404).json({ error: 'Artikel tidak ditemukan di batch ini' });
+      return;
+    }
+    if (!row.regenerate) {
+      res.status(409).json({ error: 'Artikel ini tidak ditandai perlu regenerasi' });
+      return;
+    }
+    const { sites } = loadSitesConfig();
+    const siteDef = sites.find((s) => s.id === req.params.siteId);
+    if (!siteDef) {
+      res.status(400).json({ error: `Konfigurasi situs '${req.params.siteId}' tidak ditemukan` });
+      return;
+    }
+    const site = resolveSite(siteDef);
+    let queueResult;
+    try {
+      queueResult = await queueArticleRegeneration({
+        site,
+        wpPostId,
+        reason: String(req.body?.reason || `Perlu regenerasi: ${row.title || row.url || `WP #${wpPostId}`}`).trim(),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
+
+    const gsc = new GscAdapter({ siteUrl: site.gscSiteUrl, env: process.env });
+    const indexResult = await gsc.requestIndexing(row.url);
+    res.json({
+      ok: true,
+      queued: queueResult,
+      reindex: indexResult.ok
+        ? { ok: true, type: 'URL_UPDATED', url: row.url }
+        : { ok: false, url: row.url, error: indexResult.error },
     });
   }));
 

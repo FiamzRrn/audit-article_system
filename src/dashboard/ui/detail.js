@@ -279,7 +279,10 @@
     out.push(`<div class="card" style="margin-bottom:14px"><div class="card-title" style="margin-bottom:6px">Layer 2 — Review LLM (Gemini)</div>${renderLayer2(a.layer2, scores)}</div>`);
 
     // Layer 3
-    out.push(`<div class="card" style="margin-bottom:14px"><div class="card-title" style="margin-bottom:6px">Layer 3 — Status Index GSC, Performa &amp; data eksternal</div>${renderGscIndex(a.gsc)}${renderPerformance(a.performance)}${articleTaxonomy(a)}${articleComparison(a)}</div>`);
+    const regenerateAction = a.gsc && a.gsc.regenerate
+      ? `<div style="margin-top:12px"><button class="btn primary" type="button" data-regenerate-article data-site="${esc(a.siteId || '')}" data-post="${esc(String(a.wpPostId || ''))}">Regenerasi + re-index</button></div>`
+      : '';
+    out.push(`<div class="card" style="margin-bottom:14px"><div class="card-title" style="margin-bottom:6px">Layer 3 — Status Index GSC, Performa &amp; data eksternal</div>${renderGscIndex(a.gsc)}${regenerateAction}${renderPerformance(a.performance)}${articleTaxonomy(a)}${articleComparison(a)}</div>`);
 
     // Overlaps
     out.push(`<div class="card" style="margin-bottom:14px"><div class="card-title" style="margin-bottom:8px">Kemiripan dengan artikel lain</div>${renderOverlaps(a, data.overlaps)}</div>`);
